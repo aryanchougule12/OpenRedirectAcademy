@@ -10,3 +10,4 @@ benchmark/results/
 .DS_Store
 build/
 *.egg-info/
+target/
