@@ -64,7 +64,9 @@ def test_golden_pipeline_scorecard_http_only(sample_document):
     assert overall["vulnerable_applicable"] == expected_vulnerable
     assert overall["safe_applicable"] == expected_safe
     assert overall["false_negatives"] == expected_vulnerable - overall["true_positives"]
-    assert overall["confirmed_precision"] == 0.8333
+    assert overall["mapped_confirmed_precision"] == 0.8333
+    assert overall["unmapped_confirmed_findings"] == 1
+    assert overall["confirmed_precision"] == 0.7143
     assert overall["confirmed_recall"] == round(5 / expected_vulnerable, 4)
 
     # One finding on a non-manifest route is reported as unmapped, not scored.

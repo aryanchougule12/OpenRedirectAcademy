@@ -1072,7 +1072,7 @@ async def test_oauth_oidc_manifest_recipes_execute_on_mounted_idp(idp_client):
             for key, value in recipe['query_params'].items()
         }
         response = await idp_client.get(
-            '/oauth2' + recipe['url'], params=params, follow_redirects=False
+            recipe['url'], params=params, follow_redirects=False
         )
         expected_status = 302 if record['expected'] == 'vulnerable' else 400
         assert response.status_code == expected_status, (
