@@ -55,12 +55,11 @@ jobs:
         run: python -m pip wheel --no-deps --wheel-dir dist .
       - name: Verify wheel contains deployable runtime fixtures
         run: |
-          python -m venv /tmp/academy-wheel-check
-          /tmp/academy-wheel-check/bin/python -m pip install --no-deps dist/*.whl
-          cd /tmp
-          /tmp/academy-wheel-check/bin/python - <<'PY'
-          from importlib import resources
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
 
+          wheel = next(Path('dist').glob('*.whl'))
           required = {
               "nginx_service": ("nginx.conf.template", "entrypoint.sh", "Dockerfile"),
               "apache_service": ("Dockerfile",),
@@ -68,12 +67,13 @@ jobs:
               "php_service": ("router.php", "Dockerfile"),
               "saml_service": ("Dockerfile",),
           }
+          with ZipFile(wheel) as archive:
+              packaged = set(archive.namelist())
           for package, filenames in required.items():
-              root = resources.files(f"redirect_academy.{package}")
               for filename in filenames:
-                  path = root.joinpath(filename)
-                  assert path.is_file(), f"wheel is missing {package}/{filename}"
-          print("Wheel runtime assets verified.")
+                  path = f"redirect_academy/{package}/{filename}"
+                  assert path in packaged, f"wheel is missing {path}"
+          print(f'Wheel runtime assets verified: {wheel.name}')
           PY
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4
