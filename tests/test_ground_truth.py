@@ -982,11 +982,11 @@ def test_http_method_learning_recipes_render_one_command_per_line():
     assert len(challenge.control_request_example.splitlines()) == 4
     assert all(
         f"-X {method}" in line
-        for method, line in zip(methods, challenge.request_example.splitlines())
+        for method, line in zip(methods, challenge.request_example.splitlines(), strict=True)
     )
     assert all(
         f"-X {method}" in line
-        for method, line in zip(methods, challenge.control_request_example.splitlines())
+        for method, line in zip(methods, challenge.control_request_example.splitlines(), strict=True)
     )
 
 
