@@ -11,16 +11,24 @@ from redirect_academy.manifest import CASES, as_dicts, safe_cases, vulnerable_ca
 
 @pytest.mark.asyncio
 async def test_manifest_has_vulnerable_cases_and_safe_decoys():
-    assert len(CASES) == 113
-    assert len(vulnerable_cases()) == 65
-    assert len(safe_cases()) == 48
+    assert len(CASES) == 161
+    assert len(vulnerable_cases()) == 92
+    assert len(safe_cases()) == 69
     assert len({case.case_id for case in CASES}) == len(CASES)
     assert {case.difficulty for case in CASES} == {"Easy", "Medium", "High", "Hard"}
     assert all(record["difficulty"] for record in as_dicts())
     records = as_dicts()
-    assert all(record["origin"] in {"portal", "idp", "node", "java", "aspnet", "spring"} for record in records)
+    assert all(
+        record["origin"]
+        in {"portal", "idp", "node", "java", "aspnet", "spring", "nginx", "apache", "go", "php", "saml"}
+        for record in records
+    )
     assert all(record["family_id"] for record in records)
-    assert all(record["runtime"] in {"python", "node22", "java21", "dotnet10", "springboot4.2"} for record in records)
+    assert all(
+        record["runtime"]
+        in {"python", "node22", "java21", "dotnet10", "springboot4.2", "nginx1.24", "apache2.4", "go1.27", "php8.3"}
+        for record in records
+    )
     assert all(record["expected_evidence"] for record in records)
     assert all(isinstance(record["browser_required"], bool) for record in records)
     case_ids = {case.case_id for case in CASES}
@@ -526,8 +534,22 @@ async def test_manifest_routes_exist_and_inventory_exposes_discovery_not_the_ans
     from redirect_academy.idp import app as idp_app
     from redirect_academy.portal import app as portal_app
 
-    portal_paths = {route.path for route in portal_app.routes if hasattr(route, "path")}
-    idp_paths = {route.path for route in idp_app.routes if hasattr(route, "path")}
+    def _collect_paths(application):
+        # Include directly-registered routes and the routes of mounted sub-apps
+        # (e.g. the OAuth2/OIDC service mounted under /oauth2 on the identity provider).
+        collected = set()
+        for route in application.routes:
+            prefix = getattr(route, "path", None)
+            if prefix is not None:
+                collected.add(prefix)
+            for sub in getattr(route, "routes", ()) or ():
+                sub_path = getattr(sub, "path", None)
+                if sub_path is not None and prefix is not None:
+                    collected.add(prefix + sub_path)
+        return collected
+
+    portal_paths = _collect_paths(portal_app)
+    idp_paths = _collect_paths(idp_app)
     for case in CASES:
         path = case.path.split("?", 1)[0]
         if case.origin not in {"portal", "idp"}:
@@ -563,7 +585,7 @@ async def test_manifest_routes_exist_and_inventory_exposes_discovery_not_the_ans
     assert "Java URI parser lab" in guide.text
     assert "ASP.NET Core lab" in guide.text
     assert "Spring Boot lab" in guide.text
-    assert guide.text.count('class="challenge panel"') == 20
+    assert guide.text.count('class="challenge panel"') == 35
     assert "Vulnerable:" not in guide.text
     assert "Expected:" not in guide.text
     assert "ground_truth" not in guide.text
@@ -993,7 +1015,7 @@ def test_http_method_learning_recipes_render_one_command_per_line():
 def test_public_learning_challenges_do_not_import_or_expose_ground_truth_labels():
     from redirect_academy.learning import CHALLENGES
 
-    assert len(CHALLENGES) == 20
+    assert len(CHALLENGES) == 35
     assert len({item.challenge_id for item in CHALLENGES}) == len(CHALLENGES)
     assert {item.level for item in CHALLENGES} == {0, 1, 2, 3, 4, 5, 6}
     assert all(len(item.hints) == 3 for item in CHALLENGES)

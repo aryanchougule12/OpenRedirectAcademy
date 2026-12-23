@@ -8,8 +8,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .config import IDP_ORIGIN, PORTAL_ORIGIN
+from .oauth_service import app as _oauth_app
 
 app = FastAPI(title="Open Redirect Academy – Synthetic Identity Provider", docs_url=None, redoc_url=None)
+
+# Mount the standalone realistic OAuth2/OIDC authorization server so the lab
+# serves its routes under /oauth2 (kept separate from the legacy /authorize and
+# /logout training endpoints below). See redirect_academy.oauth_service.
+app.mount("/oauth2", _oauth_app)
 
 
 @app.get("/")

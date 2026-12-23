@@ -25,7 +25,7 @@ def test_http_only_evaluation_excludes_browser_required_cases():
         }
     )
 
-    assert report["manifest"] == {"total": len(CASES), "vulnerable": 65, "safe": 48}
+    assert report["manifest"] == {"total": len(CASES), "vulnerable": 92, "safe": 69}
     assert report["profile"] == "http-only"
     assert report["overall"]["true_positives"] == 1
     assert report["overall"]["false_positives"] == 1

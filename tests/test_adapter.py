@@ -44,16 +44,19 @@ def test_golden_pipeline_scorecard_http_only(sample_document):
     assert report["browser_enabled"] is False
 
     overall = report["overall"]
-    # Golden scorecard values captured from a real evaluator run on the sample.
+    # Golden scorecard values captured from a real evaluator run on the sample,
+    # against the integrated 161-case manifest (expansion runtimes added). The
+    # sample reports a fixed set of findings, so the added vulnerable cases are
+    # (correctly) counted as further false negatives / larger applicable totals.
     assert overall["true_positives"] == 5
     assert overall["false_positives"] == 1
-    assert overall["false_negatives"] == 47
+    assert overall["false_negatives"] == 74
     assert overall["candidate_vulnerable"] == 1
     assert overall["candidate_safe"] == 0
-    assert overall["vulnerable_applicable"] == 52
-    assert overall["safe_applicable"] == 46
+    assert overall["vulnerable_applicable"] == 79
+    assert overall["safe_applicable"] == 67
     assert overall["confirmed_precision"] == 0.8333
-    assert overall["confirmed_recall"] == 0.0962
+    assert overall["confirmed_recall"] == 0.0633
 
     # One finding on a non-manifest route is reported as unmapped, not scored.
     assert report["unmapped_finding_count"] == 1
