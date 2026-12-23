@@ -115,8 +115,9 @@ the **L7 supply-chain pinning** (Actions → commit SHAs, base images → digest
 time: non-browser suite **140 passed, 3 skipped** (.NET 10 absent), ruff clean;
 browser regressions pass against a real Chromium (the one combined DOM-sources
 test shows a local-only `/favicon.ico` sink-event artifact and is green in CI).
-The GitHub Actions run for the final Phase-2 commit is recorded in the commit
-history on the branch; the L7 image-digest pins are first exercised by that run's
-Compose build.
+GitHub Actions **run #35** (`51408515565`) on commit `cc82d0c` completed with all
+four jobs successful — `test (3.11)`, `test (3.12)`, `browser-integration` and
+`compose-integration`. The `compose-integration` job building successfully confirms
+the L7 image-digest pins resolve and build (first real exercise of those digests).
 
 **Scope boundary:** all work is confined to the OpenRedirectAcademy integration branch. `main` and the separate Redirectible scanner were not modified; no pull request was created.
