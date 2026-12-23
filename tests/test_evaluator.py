@@ -25,7 +25,7 @@ def test_http_only_evaluation_excludes_browser_required_cases():
         }
     )
 
-    assert report["manifest"] == {"total": len(CASES), "vulnerable": 61, "safe": 44}
+    assert report["manifest"] == {"total": len(CASES), "vulnerable": 65, "safe": 48}
     assert report["profile"] == "http-only"
     assert report["overall"]["true_positives"] == 1
     assert report["overall"]["false_positives"] == 1
@@ -60,6 +60,7 @@ def test_browser_enabled_evaluation_scores_browser_families_and_candidates():
     assert report["overall"]["candidate_safe"] == 2
     assert report["overall"]["not_evaluated"] == 0
     assert report["by_family"]["browser-navigation"]["true_positives"] == 1
+    assert report["by_family"]["http-method-redirect"]["applicable"] == 8
     assert report["by_runtime"]["python"]["applicable"] > 0
     assert report["by_runtime"]["java21"]["applicable"] == 4
     assert report["by_runtime"]["dotnet10"]["applicable"] == 4

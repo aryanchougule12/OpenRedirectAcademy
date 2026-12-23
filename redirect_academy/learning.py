@@ -229,6 +229,32 @@ CHALLENGES: tuple[Challenge, ...] = (
         _get_url(SPRING, "/framework/spring/relative-safe", "next", "//localhost:8183/collect?case=academy-spring"),
     ),
     Challenge(
+        "http-methods", 2, "Medium", "Compare redirect behavior across HTTP methods",
+        "Check how redirect responses behave when the initiating request is HEAD, PUT, PATCH or DELETE, and verify that safe controls validate the destination.",
+        "Python / HTTP", "HTTP method and JSON/query input", "HEAD, PUT, PATCH, DELETE",
+        "/redirect/head · /redirect/put · /redirect/patch · /redirect/delete",
+        (
+            f"curl -i -X HEAD '{_get_url(PORTAL, '/redirect/head', 'next')}'\\n"
+            f"curl -i -X PUT '{PORTAL}/redirect/put' -H 'Content-Type: application/json' -d '{{\"next\":\"{SINK}\"}}'\\n"
+            f"curl -i -X PATCH '{PORTAL}/redirect/patch' -H 'Content-Type: application/json' -d '{{\"next\":\"{SINK}\"}}'\\n"
+            f"curl -i -X DELETE '{_get_url(PORTAL, '/redirect/delete', 'next')}'"
+        ),
+        None,
+        (
+            "Do not follow redirects while recording the first response; capture the original status and Location header.",
+            "Compare 307 and 308 with 303: 307/308 preserve the method, while 303 changes the follow-up request to GET.",
+            "A HEAD response carries redirect metadata but no response body. Retest each method against its safe counterpart."
+        ),
+        ("Original request method", "Status and Location", "Response body on HEAD", "Safe counterpart response"),
+        None,
+        (
+            f"curl -i -X HEAD '{_get_url(PORTAL, '/redirect/head-safe', 'next', '/dashboard')}'\\n"
+            f"curl -i -X PUT '{PORTAL}/redirect/put-safe' -H 'Content-Type: application/json' -d '{{\"next\":\"/dashboard\"}}'\\n"
+            f"curl -i -X PATCH '{PORTAL}/redirect/patch-safe' -H 'Content-Type: application/json' -d '{{\"next\":\"/dashboard\"}}'\\n"
+            f"curl -i -X DELETE '{_get_url(PORTAL, '/redirect/delete-safe', 'next', '/dashboard')}'"
+        ),
+    ),
+    Challenge(
         "fixed-external", 2, "Medium", "Distinguish a fixed destination from an open redirect",
         "Decide whether an external destination is controlled by the request or remains fixed regardless of input.",
         "Python / HTTP", "Fixed destination control", "GET", "/partners/logout?next={destination}",

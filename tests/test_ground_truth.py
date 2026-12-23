@@ -11,9 +11,9 @@ from redirect_academy.manifest import CASES, as_dicts, safe_cases, vulnerable_ca
 
 @pytest.mark.asyncio
 async def test_manifest_has_vulnerable_cases_and_safe_decoys():
-    assert len(CASES) == 105
-    assert len(vulnerable_cases()) == 61
-    assert len(safe_cases()) == 44
+    assert len(CASES) == 113
+    assert len(vulnerable_cases()) == 65
+    assert len(safe_cases()) == 48
     assert len({case.case_id for case in CASES}) == len(CASES)
     assert {case.difficulty for case in CASES} == {"Easy", "Medium", "High", "Hard"}
     assert all(record["difficulty"] for record in as_dicts())
@@ -128,6 +128,68 @@ async def test_post_form_and_json_redirect_sinks(portal_client):
     js = await portal_client.post("/redirect/json", json={"destination": target}, follow_redirects=False)
     assert js.status_code == 302
     assert js.headers["location"] == target
+
+
+@pytest.mark.asyncio
+async def test_http_method_redirect_semantics_and_safe_counterparts(portal_client):
+    target = f"{ATTACKER_ORIGIN}/collect?case=http-method"
+
+    head = await portal_client.head("/redirect/head", params={"next": target}, follow_redirects=False)
+    assert head.status_code == 302
+    assert head.headers["location"] == target
+    assert head.content == b""
+
+    safe_head_rejected = await portal_client.head(
+        "/redirect/head-safe", params={"next": target}, follow_redirects=False
+    )
+    assert safe_head_rejected.status_code == 400
+    safe_head_local = await portal_client.head(
+        "/redirect/head-safe", params={"next": "/dashboard"}, follow_redirects=False
+    )
+    assert safe_head_local.status_code == 302
+    assert safe_head_local.headers["location"] == f"{PORTAL_ORIGIN}/dashboard"
+    assert safe_head_local.content == b""
+
+    put = await portal_client.put("/redirect/put", json={"next": target}, follow_redirects=False)
+    assert put.status_code == 307
+    assert put.headers["location"] == target
+    safe_put_rejected = await portal_client.put(
+        "/redirect/put-safe", json={"next": target}, follow_redirects=False
+    )
+    assert safe_put_rejected.status_code == 400
+    safe_put_local = await portal_client.put(
+        "/redirect/put-safe", json={"next": "/dashboard"}, follow_redirects=False
+    )
+    assert safe_put_local.status_code == 307
+    assert safe_put_local.headers["location"] == f"{PORTAL_ORIGIN}/dashboard"
+
+    patch = await portal_client.patch("/redirect/patch", json={"next": target}, follow_redirects=False)
+    assert patch.status_code == 308
+    assert patch.headers["location"] == target
+    safe_patch_rejected = await portal_client.patch(
+        "/redirect/patch-safe", json={"next": target}, follow_redirects=False
+    )
+    assert safe_patch_rejected.status_code == 400
+    safe_patch_local = await portal_client.patch(
+        "/redirect/patch-safe", json={"next": "/dashboard"}, follow_redirects=False
+    )
+    assert safe_patch_local.status_code == 308
+    assert safe_patch_local.headers["location"] == f"{PORTAL_ORIGIN}/dashboard"
+
+    delete = await portal_client.delete(
+        "/redirect/delete", params={"next": target}, follow_redirects=False
+    )
+    assert delete.status_code == 303
+    assert delete.headers["location"] == target
+    safe_delete_rejected = await portal_client.delete(
+        "/redirect/delete-safe", params={"next": target}, follow_redirects=False
+    )
+    assert safe_delete_rejected.status_code == 400
+    safe_delete_local = await portal_client.delete(
+        "/redirect/delete-safe", params={"next": "/dashboard"}, follow_redirects=False
+    )
+    assert safe_delete_local.status_code == 303
+    assert safe_delete_local.headers["location"] == f"{PORTAL_ORIGIN}/dashboard"
 
 
 @pytest.mark.asyncio
@@ -493,6 +555,7 @@ async def test_manifest_routes_exist_and_inventory_exposes_discovery_not_the_ans
     assert "LEVEL 0" in guide.text
     assert "LEVEL 5" in guide.text
     assert "LEVEL 6" in guide.text
+    assert "Compare redirect behavior across HTTP methods" in guide.text
     assert "local progress" in guide.text.lower()
     assert "self-reported" in guide.text
     assert "Progress is self-reported and saved only in this browser" in guide.text
@@ -500,7 +563,7 @@ async def test_manifest_routes_exist_and_inventory_exposes_discovery_not_the_ans
     assert "Java URI parser lab" in guide.text
     assert "ASP.NET Core lab" in guide.text
     assert "Spring Boot lab" in guide.text
-    assert guide.text.count('class="challenge panel"') == 19
+    assert guide.text.count('class="challenge panel"') == 20
     assert "Vulnerable:" not in guide.text
     assert "Expected:" not in guide.text
     assert "ground_truth" not in guide.text

@@ -63,6 +63,10 @@ CASES: tuple[Case, ...] = (
     Case("safe-meta", "/redirect/meta-safe", "GET", "url", "query", "validated-meta", "safe", 1, "Meta refresh accepts only a strict same-origin destination."),
     Case("srv-post-form", "/redirect/post", "POST", "next", "form", "location", "vulnerable", 1, "POST form parameter controls Location."),
     Case("srv-post-json", "/redirect/json", "POST", "destination", "json", "location", "vulnerable", 1, "JSON request body controls Location."),
+    Case("method-head", "/redirect/head", "HEAD", "next", "query", "location", "vulnerable", 2, "HEAD returns redirect metadata without a response body."),
+    Case("method-put-json", "/redirect/put", "PUT", "next", "json", "location", "vulnerable", 2, "PUT JSON body controls a method-preserving 307 redirect."),
+    Case("method-patch-json", "/redirect/patch", "PATCH", "next", "json", "location", "vulnerable", 2, "PATCH JSON body controls a method-preserving 308 redirect."),
+    Case("method-delete", "/redirect/delete", "DELETE", "next", "query", "location", "vulnerable", 2, "DELETE query parameter controls a 303 redirect."),
     Case("srv-path", "/redirect/path/{destination}", "GET", None, "path", "location", "vulnerable", 1, "Path segment controls Location."),
     Case("srv-header", "/redirect/header", "GET", None, "X-Forwarded-Host", "location", "vulnerable", 1, "Untrusted forwarding header builds absolute URL."),
     Case("srv-host", "/redirect/host", "GET", None, "Host", "location", "vulnerable", 1, "Untrusted Host header is reflected into an absolute redirect."),
@@ -106,6 +110,10 @@ CASES: tuple[Case, ...] = (
     Case("safe-oidc-post-logout-exact", "/logout?mode=secure", "GET", "post_logout_redirect_uri", "oidc-logout", "exact-registered-uri", "safe", 4, "Requires a synthetic legitimacy marker and exact registered post-logout URI.", "idp"),
     Case("safe-post-form", "/redirect/post-safe", "POST", "next", "form", "validated-relative", "safe", 1, "POST form accepts only a clean same-origin relative path."),
     Case("safe-post-json", "/redirect/json-safe", "POST", "destination", "json", "validated-relative", "safe", 1, "JSON body accepts only a clean same-origin relative path."),
+    Case("safe-method-head", "/redirect/head-safe", "HEAD", "next", "query", "validated-relative", "safe", 2, "HEAD control accepts only a clean same-origin destination and emits no body."),
+    Case("safe-method-put-json", "/redirect/put-safe", "PUT", "next", "json", "validated-relative", "safe", 2, "PUT control validates the JSON destination and preserves 307 semantics."),
+    Case("safe-method-patch-json", "/redirect/patch-safe", "PATCH", "next", "json", "validated-relative", "safe", 2, "PATCH control validates the JSON destination and preserves 308 semantics."),
+    Case("safe-method-delete", "/redirect/delete-safe", "DELETE", "next", "query", "validated-relative", "safe", 2, "DELETE control validates the query destination before returning 303."),
     Case("safe-path", "/redirect/path-safe/{destination:path}", "GET", None, "path", "validated-relative", "safe", 1, "Path input is converted to a local path and cannot select an authority."),
     Case("safe-header", "/redirect/header-safe", "GET", None, "X-Forwarded-Host", "fixed", "safe", 1, "Untrusted forwarding header is ignored; destination is fixed."),
     Case("safe-host", "/redirect/host-safe", "GET", None, "Host", "fixed", "safe", 1, "Host header is not used to construct the redirect destination."),
@@ -153,6 +161,8 @@ CASES: tuple[Case, ...] = (
 def _family_id(case: Case) -> str:
     """Group endpoint variants by the underlying behaviour being evaluated."""
     case_id = case.case_id
+    if case_id.startswith(("method-", "safe-method-")):
+        return "http-method-redirect"
     if case_id.startswith(("node-", "safe-node-")):
         return "node-url-parser-differential"
     if case_id.startswith(("py-", "safe-py-")):
@@ -199,6 +209,10 @@ def _family_id(case: Case) -> str:
 
 
 _CONTROL_PAIRS = {
+    "method-head": "safe-method-head",
+    "method-put-json": "safe-method-put-json",
+    "method-patch-json": "safe-method-patch-json",
+    "method-delete": "safe-method-delete",
     "srv-raw": "safe-allowlist", "srv-next": "safe-alias-fixed",
     "param-returnto": "safe-alias-fixed", "param-destination": "safe-alias-fixed",
     "param-callback": "safe-alias-fixed", "param-goto": "safe-alias-fixed",

@@ -44,6 +44,25 @@ def _redirect_raw_location(destination: str, status_code: int = 302) -> Response
     return Response(content=b"", status_code=status_code, headers={"Location": destination})
 
 
+def _head_redirect(destination: str, status_code: int = 302) -> Response:
+    """Return redirect metadata without a representation body for HEAD requests."""
+    return Response(
+        content=b"",
+        status_code=status_code,
+        headers={"Location": destination, "Cache-Control": "no-store"},
+    )
+
+
+async def _json_next_value(request: Request) -> str | None:
+    """Read the method-family JSON field and reject malformed/non-string values."""
+    try:
+        payload = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return None
+    value = payload.get("next") if isinstance(payload, dict) else None
+    return value if isinstance(value, str) and value else None
+
+
 def _js_literal(value: str) -> str:
     """Serialize a JS string without allowing a literal script-closing tag."""
     return json.dumps(value).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
@@ -298,6 +317,34 @@ async def redirect_json(request: Request) -> Response:
     if not isinstance(destination, str) or not destination:
         return JSONResponse({"error": "Missing destination"}, status_code=400)
     return _redirect(destination, 302)
+
+
+@app.api_route("/redirect/head", methods=["HEAD"])
+async def redirect_head(request: Request) -> Response:
+    destination = request.query_params.get("next", f"{PORTAL_ORIGIN}/dashboard")
+    return _head_redirect(destination)
+
+
+@app.put("/redirect/put")
+async def redirect_put(request: Request) -> Response:
+    destination = await _json_next_value(request)
+    if destination is None:
+        return PlainTextResponse("Missing JSON next value", status_code=400)
+    return _redirect(destination, 307)
+
+
+@app.patch("/redirect/patch")
+async def redirect_patch(request: Request) -> Response:
+    destination = await _json_next_value(request)
+    if destination is None:
+        return PlainTextResponse("Missing JSON next value", status_code=400)
+    return _redirect(destination, 308)
+
+
+@app.delete("/redirect/delete")
+async def redirect_delete(request: Request) -> Response:
+    destination = request.query_params.get("next", f"{PORTAL_ORIGIN}/dashboard")
+    return _redirect(destination, 303)
 
 
 @app.get("/redirect/path/{destination:path}")
@@ -917,6 +964,40 @@ async def redirect_json_safe(request: Request) -> Response:
     if not isinstance(destination, str) or not _clean_relative_path(destination):
         return PlainTextResponse("Rejected", status_code=400)
     return _redirect(destination)
+
+
+@app.api_route("/redirect/head-safe", methods=["HEAD"])
+async def redirect_head_safe(request: Request) -> Response:
+    destination = _safe_local_destination(request.query_params.get("next", "/dashboard"))
+    if destination is None:
+        return PlainTextResponse("Rejected", status_code=400)
+    return _head_redirect(destination)
+
+
+@app.put("/redirect/put-safe")
+async def redirect_put_safe(request: Request) -> Response:
+    value = await _json_next_value(request)
+    destination = _safe_local_destination(value or "")
+    if destination is None:
+        return PlainTextResponse("Rejected", status_code=400)
+    return _redirect(destination, 307)
+
+
+@app.patch("/redirect/patch-safe")
+async def redirect_patch_safe(request: Request) -> Response:
+    value = await _json_next_value(request)
+    destination = _safe_local_destination(value or "")
+    if destination is None:
+        return PlainTextResponse("Rejected", status_code=400)
+    return _redirect(destination, 308)
+
+
+@app.delete("/redirect/delete-safe")
+async def redirect_delete_safe(request: Request) -> Response:
+    destination = _safe_local_destination(request.query_params.get("next", ""))
+    if destination is None:
+        return PlainTextResponse("Rejected", status_code=400)
+    return _redirect(destination, 303)
 
 
 @app.get("/redirect/path-safe/{destination:path}")
