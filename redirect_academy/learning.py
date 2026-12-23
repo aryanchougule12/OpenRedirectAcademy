@@ -234,9 +234,9 @@ CHALLENGES: tuple[Challenge, ...] = (
         "Python / HTTP", "HTTP method and JSON/query input", "HEAD, PUT, PATCH, DELETE",
         "/redirect/head · /redirect/put · /redirect/patch · /redirect/delete",
         (
-            f"curl -i -X HEAD '{_get_url(PORTAL, '/redirect/head', 'next')}'\\n"
-            f"curl -i -X PUT '{PORTAL}/redirect/put' -H 'Content-Type: application/json' -d '{{\"next\":\"{SINK}\"}}'\\n"
-            f"curl -i -X PATCH '{PORTAL}/redirect/patch' -H 'Content-Type: application/json' -d '{{\"next\":\"{SINK}\"}}'\\n"
+            f"curl -i -X HEAD '{_get_url(PORTAL, '/redirect/head', 'next')}'\n"
+            f"curl -i -X PUT '{PORTAL}/redirect/put' -H 'Content-Type: application/json' -d '{{\"next\":\"{SINK}\"}}'\n"
+            f"curl -i -X PATCH '{PORTAL}/redirect/patch' -H 'Content-Type: application/json' -d '{{\"next\":\"{SINK}\"}}'\n"
             f"curl -i -X DELETE '{_get_url(PORTAL, '/redirect/delete', 'next')}'"
         ),
         None,
@@ -248,9 +248,9 @@ CHALLENGES: tuple[Challenge, ...] = (
         ("Original request method", "Status and Location", "Response body on HEAD", "Safe counterpart response"),
         None,
         (
-            f"curl -i -X HEAD '{_get_url(PORTAL, '/redirect/head-safe', 'next', '/dashboard')}'\\n"
-            f"curl -i -X PUT '{PORTAL}/redirect/put-safe' -H 'Content-Type: application/json' -d '{{\"next\":\"/dashboard\"}}'\\n"
-            f"curl -i -X PATCH '{PORTAL}/redirect/patch-safe' -H 'Content-Type: application/json' -d '{{\"next\":\"/dashboard\"}}'\\n"
+            f"curl -i -X HEAD '{_get_url(PORTAL, '/redirect/head-safe', 'next', '/dashboard')}'\n"
+            f"curl -i -X PUT '{PORTAL}/redirect/put-safe' -H 'Content-Type: application/json' -d '{{\"next\":\"/dashboard\"}}'\n"
+            f"curl -i -X PATCH '{PORTAL}/redirect/patch-safe' -H 'Content-Type: application/json' -d '{{\"next\":\"/dashboard\"}}'\n"
             f"curl -i -X DELETE '{_get_url(PORTAL, '/redirect/delete-safe', 'next', '/dashboard')}'"
         ),
     ),

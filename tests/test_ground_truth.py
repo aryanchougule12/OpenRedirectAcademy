@@ -971,6 +971,25 @@ async def test_learning_path_control_targets_are_live_and_safe(
     assert "/redirect/forwarded-safe" in (header_challenge.control_request_example or "")
 
 
+def test_http_method_learning_recipes_render_one_command_per_line():
+    from redirect_academy.learning import CHALLENGES
+
+    challenge = next(item for item in CHALLENGES if item.challenge_id == "http-methods")
+    methods = ("HEAD", "PUT", "PATCH", "DELETE")
+    assert challenge.request_example is not None
+    assert challenge.control_request_example is not None
+    assert len(challenge.request_example.splitlines()) == 4
+    assert len(challenge.control_request_example.splitlines()) == 4
+    assert all(
+        f"-X {method}" in line
+        for method, line in zip(methods, challenge.request_example.splitlines())
+    )
+    assert all(
+        f"-X {method}" in line
+        for method, line in zip(methods, challenge.control_request_example.splitlines())
+    )
+
+
 def test_public_learning_challenges_do_not_import_or_expose_ground_truth_labels():
     from redirect_academy.learning import CHALLENGES
 
