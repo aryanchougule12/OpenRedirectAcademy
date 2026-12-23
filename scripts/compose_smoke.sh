@@ -97,6 +97,7 @@ for spec in \
 done
 
 python3 - <<'PY'
+import json
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
