@@ -303,11 +303,11 @@ assert status == 302 and "/dashboard" in headers.get("Location", "")
 
 apache_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
-    "http://127.0.0.1:8190/go?" + urlencode({"u": apache_target})
+    "http://127.0.0.1:8190/go?u=" + apache_target
 )
 assert status == 302 and headers.get("Location") == apache_target, (status, headers.get("Location"))
 status, headers, _ = fetch(
-    "http://127.0.0.1:8190/go-safe?" + urlencode({"u": apache_target})
+    "http://127.0.0.1:8190/go-safe?u=" + apache_target
 )
 assert status == 302 and headers.get("Location", "").endswith("/dashboard")
 
