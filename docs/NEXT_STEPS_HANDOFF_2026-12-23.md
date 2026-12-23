@@ -19,19 +19,19 @@ Commit `ff797023497952a65283547f8c63b9d41d36533e` adds these redirect routes and
 
 The secure counterparts reject external destinations and accept a validated same-origin dashboard path. Regression tests use `follow_redirects=False` so the original status and Location are visible.
 
-Target catalogue: 113 cases (65 vulnerable, 48 safe), with a dedicated `http-method-redirect` family and 20 learner exercises. These updated totals need full CI confirmation before release.
+Target catalogue: 113 cases (65 vulnerable, 48 safe), with a dedicated `http-method-redirect` family and 20 learner exercises. This expanded revision passed all GitHub Actions gates on commit `25239f780955073d223201545f308275ee78249b` in [run #12](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51317255785).
 
 ## Verification checklist
 
-- [ ] Method route tests pass, including empty HEAD body and safe local/external behavior.
-- [ ] Manifest count, all vulnerable-to-safe pairings, family metrics and request recipes pass.
-- [ ] Learning page exposes the method exercise without exposing expected labels.
-- [ ] Ruff and Python 3.11/3.12 tests pass.
-- [ ] Wheel builds from the expanded package.
-- [ ] Real Chromium regressions pass.
-- [ ] ASP.NET Core/Spring build checks remain green.
-- [ ] Compose health, smoke and restart checks pass.
-- [ ] Record the successful CI run and commit SHA here.
+- [x] Method route tests pass, including empty HEAD body and safe local/external behavior.
+- [x] Manifest count, all vulnerable-to-safe pairings, family metrics and request recipes pass.
+- [x] Learning page exposes the method exercise without exposing expected labels.
+- [x] Ruff and Python 3.11/3.12 tests pass.
+- [x] Wheel builds from the expanded package.
+- [x] Real Chromium regressions pass.
+- [x] ASP.NET Core/Spring build checks remain green.
+- [x] Compose health, method smoke and restart checks pass.
+- [x] Verified on commit `25239f780955073d223201545f308275ee78249b`; [CI run #12 passed](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51317255785).
 
 ## Next expansion candidates
 

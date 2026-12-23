@@ -21,13 +21,13 @@ All service examples and redirect outcomes are constrained to local Academy serv
 
 ## Verification
 
-The pre-method-family stabilization was fully green in GitHub Actions on commit `88a1c20f49e76185c68b347ae19465e8247975df` (run [#7](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51314974608)):
-- Python 3.11 and 3.12: Ruff, unit/ground-truth tests, wheel build and artifact upload passed.
-- Real Chromium browser integration passed.
-- .NET 10 ASP.NET Core and Spring Boot build steps passed.
-- Docker Compose integration passed, including eight HTTP health endpoints, loopback-only host bindings, route smoke tests and restart recovery.
+The expanded 113-case revision passed GitHub Actions run [#12](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51317255785) on commit `25239f780955073d223201545f308275ee78249b`. All four jobs completed successfully:
+- Python 3.11 and 3.12: Ruff, unit/ground-truth tests, wheel builds and artifact uploads passed.
+- Real Chromium browser integration passed (11 browser regressions).
+- .NET 10 ASP.NET Core and Spring Boot build checks passed.
+- Docker Compose integration passed, including eight HTTP health endpoints, loopback-only host bindings, method-specific vulnerable/safe smoke requests, and restart recovery.
 
-The HTTP-method family was added after this successful run. Its updated CI run must pass before the 113-case catalogue is described as verified.
+The method-family implementation and its matching secure controls are CI-verified on that commit. The package remains version `0.4.0`; no new release tag has been created.
 
 ## Remaining work
 
