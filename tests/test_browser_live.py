@@ -8,6 +8,8 @@ from urllib.parse import quote, urlsplit
 import httpx
 import pytest
 
+from runtime_support import skip_or_fail_missing_runtime
+
 pytestmark = pytest.mark.browser
 PORTAL = "http://127.0.0.1:8181"
 IDP = "http://127.0.0.1:8182"
@@ -19,7 +21,7 @@ def _playwright():
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        pytest.skip("Install the optional browser extra to run Chromium tests")
+        skip_or_fail_missing_runtime("Install the optional browser extra to run Chromium tests")
     return sync_playwright
 
 
@@ -36,7 +38,7 @@ def _launch_browser(playwright):
             return playwright.chromium.launch(**kwargs)
         except Exception as exc:
             errors.append(type(exc).__name__)
-    pytest.skip(f"Chromium is not installed: {', '.join(errors)}")
+    skip_or_fail_missing_runtime(f"Chromium is not installed: {', '.join(errors)}")
 
 
 def _goto(page, url: str, **kwargs):
@@ -44,7 +46,7 @@ def _goto(page, url: str, **kwargs):
         return page.goto(url, **kwargs)
     except Exception as exc:
         if "ERR_BLOCKED_BY_ADMINISTRATOR" in str(exc):
-            pytest.skip("This execution environment's managed Chromium URLBlocklist blocks all local HTTP navigation")
+            skip_or_fail_missing_runtime("This execution environment's managed Chromium URLBlocklist blocks all local HTTP navigation")
         raise
 
 

@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pytest
 
+from runtime_support import skip_or_fail_missing_runtime
+
 # The manifest is the private ground truth. It is imported ONLY in this test
 # module (never by learning.py) so the assertions below can prove that none of
 # its secrets reach the rendered page.
@@ -225,7 +227,7 @@ def _launch_chromium(playwright):
             return playwright.chromium.launch(**kwargs)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{executable or 'bundled'}: {type(exc).__name__}")
-    pytest.skip(f"Chromium could not be launched here: {'; '.join(errors)}")
+    skip_or_fail_missing_runtime(f"Chromium could not be launched here: {'; '.join(errors)}")
 
 
 @pytest.mark.browser
@@ -233,7 +235,7 @@ def test_browser_self_grading_persists_and_page_does_not_leak_ground_truth():
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        pytest.skip("Install the optional browser extra to run the Chromium test")
+        skip_or_fail_missing_runtime("Install the optional browser extra to run the Chromium test")
 
     html = render_academy_html()
     case_ids = [case.case_id for case in manifest.CASES]
@@ -247,7 +249,7 @@ def test_browser_self_grading_persists_and_page_does_not_leak_ground_truth():
                     page.goto(url, wait_until="load", timeout=10000)
                 except Exception as exc:  # noqa: BLE001
                     if "ERR_BLOCKED_BY_ADMINISTRATOR" in str(exc):
-                        pytest.skip("Managed Chromium policy blocks local HTTP navigation")
+                        skip_or_fail_missing_runtime("Managed Chromium policy blocks local HTTP navigation")
                     raise
 
                 # (a) The expanded exercise set is actually in the live DOM.
