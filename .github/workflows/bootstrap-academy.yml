@@ -27,7 +27,7 @@ jobs:
           test "$(cat .bootstrap-v2/*.txt | wc -c | tr -d ' ')" -eq 92492
           cat .bootstrap-v2/*.txt | base64 --decode > /tmp/academy-source.tar.xz
           echo "c5e1c21070c87578f7df7478576422e84e6f5e1cbc9f1f6894d3d2423c4cce2b  /tmp/academy-source.tar.xz" | sha256sum --check
-          test "$(tar -tJf /tmp/academy-source.tar.xz | wc -l | tr -d ' ')" -eq 49
+          test "$(tar -tJf /tmp/academy-source.tar.xz | wc -l | tr -d ' ')" -eq 67
           tar -xJf /tmp/academy-source.tar.xz -C "$GITHUB_WORKSPACE"
           rm -rf .bootstrap .bootstrap-v2
           rm -f .github/workflows/bootstrap-academy.yml
