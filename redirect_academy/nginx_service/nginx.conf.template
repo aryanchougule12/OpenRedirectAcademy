@@ -80,7 +80,7 @@ http {
             proxy_set_header Host $proxy_host;
             proxy_set_header X-Forwarded-Host "";
             proxy_set_header X-Forwarded-Proto "";
-            proxy_pass http://__PORTAL_HOST__:__PORTAL_PORT__/redirect/header-safe;
+            proxy_pass http://__PORTAL_HOST__:__PORTAL_PORT__/redirect/header;
         }
 
         # --- D. canonical redirect that trusts the client Host header --------

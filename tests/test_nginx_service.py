@@ -234,17 +234,16 @@ def test_proxy_forwarded_host_trust_and_fixed_host_control(nginx_service):
     assert vulnerable.headers["location"] == f"http://{EXTERNAL_HOST}/collect"
     assert _location_host(vulnerable.headers["location"]) == EXTERNAL_HOST
 
-    # Secure: X-Forwarded-* is stripped and Host pinned, so the backend ignores
-    # the client-supplied authority and returns a same-origin relative Location.
+    # Secure: the same header-dependent backend receives no X-Forwarded-Host.
+    # It must reject the request rather than a fixed handler masking the proxy.
     blocked = httpx.get(
         f"{nginx_service}/nginx/proxy/forwarded-host-safe",
         headers={"X-Forwarded-Host": EXTERNAL_HOST},
         follow_redirects=False,
         timeout=3,
     )
-    assert blocked.status_code == 302
-    assert EXTERNAL_HOST not in blocked.headers["location"]
-    assert blocked.headers["location"] == "/dashboard"
+    assert blocked.status_code == 400
+    assert EXTERNAL_HOST not in blocked.headers.get("location", "")
 
 
 def test_canonical_host_header_open_redirect_and_fixed_origin_control(nginx_service):

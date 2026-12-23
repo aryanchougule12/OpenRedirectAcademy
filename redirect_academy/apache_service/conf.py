@@ -158,10 +158,10 @@ ProxyPass "/proxy/header" "@PORTAL_BACKEND@/redirect/header"
 ProxyPass "/proxy/header-safe" "@PORTAL_BACKEND@/redirect/header"
 
 # === (d) AllowEncodedSlashes proxy passthrough ==============================
+# Put the longer secure prefix first: ProxyPass uses first-match ordering.
+ProxyPass "/enc-safe" "@PORTAL_BACKEND@/redirect/path-safe"
 # VULNERABLE: encoded separators survive into the reflecting backend path.
 ProxyPass "/enc" "@PORTAL_BACKEND@/redirect/path"
-# SECURE counterpart guarded by the RewriteRule above; still proxied otherwise.
-ProxyPass "/enc-safe" "@PORTAL_BACKEND@/redirect/path-safe"
 """
 
 
