@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+COMPOSE=(docker compose --project-directory "$ROOT_DIR" -f "$ROOT_DIR/compose.yaml")
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if [[ $status -ne 0 ]]; then
+    "${COMPOSE[@]}" logs --no-color || true
+  fi
+  "${COMPOSE[@]}" down --volumes --remove-orphans || true
+  exit "$status"
+}
+trap cleanup EXIT
+
+"${COMPOSE[@]}" up --build --detach
+
+wait_for_healthy_services() {
+  python3 - <<'PY'
+import json
+import subprocess
+import time
+from urllib.request import urlopen
+
+services = {
+    "academy": ("http://127.0.0.1:8181/health", "http://127.0.0.1:8182/health", "http://127.0.0.1:8183/health", "http://127.0.0.1:8184/health"),
+    "node-parser": ("http://127.0.0.1:8185/health",),
+    "java-parser": ("http://127.0.0.1:8186/health",),
+    "aspnet-parser": ("http://127.0.0.1:8187/health",),
+    "spring-parser": ("http://127.0.0.1:8188/health",),
+}
+
+def endpoint_is_healthy(url: str) -> bool:
+    try:
+        with urlopen(url, timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            return response.status == 200 and payload.get("status") == "ok"
+    except Exception:
+        return False
+
+def container_is_healthy(service: str) -> bool:
+    result = subprocess.run(
+        ["docker", "compose", "ps", "--quiet", service],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    container_id = result.stdout.strip()
+    if result.returncode != 0 or not container_id:
+        return False
+    status = subprocess.run(
+        ["docker", "inspect", "--format", "{{.State.Health.Status}}", container_id],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    return status.returncode == 0 and status.stdout.strip() == "healthy"
+
+for attempt in range(90):
+    endpoints_ok = all(
+        endpoint_is_healthy(url)
+        for service_urls in services.values()
+        for url in service_urls
+    )
+    containers_ok = all(container_is_healthy(name) for name in services)
+    if endpoints_ok and containers_ok:
+        print("All eight HTTP health endpoints and all five Compose health checks are healthy.")
+        break
+    time.sleep(1)
+else:
+    raise SystemExit("Compose services did not all become healthy within 90 seconds.")
+PY
+}
+
+assert_loopback_publication() {
+  local service="$1"
+  local port="$2"
+  local published
+  published="$("${COMPOSE[@]}" port "$service" "$port")"
+  if [[ ! "$published" =~ ^127\.0\.0\.1:[0-9]+$ ]]; then
+    printf 'Expected %s:%s to publish on 127.0.0.1; got %s\n' "$service" "$port" "$published" >&2
+    return 1
+  fi
+}
+
+for spec in \
+  "academy 8181" "academy 8182" "academy 8183" "academy 8184" \
+  "node-parser 8185" "java-parser 8186" \
+  "aspnet-parser 8187" "spring-parser 8188"; do
+  read -r service port <<<"$spec"
+  assert_loopback_publication "$service" "$port"
+done
+
+python3 - <<'PY'
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, build_opener, urlopen
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+opener = build_opener(NoRedirect)
+
+def fetch(url: str) -> tuple[int, object, bytes]:
+    try:
+        with opener.open(url, timeout=4) as response:
+            return response.status, response.headers, response.read()
+    except HTTPError as error:
+        return error.code, error.headers, error.read()
+
+# The public learner page is present, but must not expose the private answer key.
+with urlopen("http://127.0.0.1:8181/academy", timeout=4) as response:
+    page = response.read().decode("utf-8")
+assert response.status == 200 and page.count('class="challenge panel"') == 19
+assert "ground_truth" not in page.lower() and "data-expected=" not in page.lower()
+assert "secure_control_id" not in page and "case_id" not in page
+
+# Exercise one intentionally vulnerable route on each runtime family.
+portal_target = "http://localhost:8183/collect?case=compose-python"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8181/redirect/raw?" + urlencode({"url": portal_target})
+)
+assert status == 302 and headers.get("Location") == portal_target
+
+node_target = "http:///localhost:8183/collect?case=compose-node"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8185/framework/node/legacy-triple-slash?"
+    + urlencode({"next": node_target})
+)
+assert status == 302 and headers.get("Location") == node_target
+
+java_target = "http://localhost:8183/collect?case=compose-java"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8186/framework/java/uri-host-only?"
+    + urlencode({"next": java_target})
+)
+assert status == 302 and headers.get("Location") == java_target
+status, _, _ = fetch(
+    "http://127.0.0.1:8186/framework/java/uri-host-only?"
+    + urlencode({"next": "http://localhost:9999/collect?case=blocked-unrelated-port"})
+)
+assert status == 400, f"Java host-only fixture allowed an unrelated local port: {status}"
+
+# Matching secure controls must reject those same external destinations.
+status, _, _ = fetch(
+    "http://127.0.0.1:8185/framework/node/whatwg-triple-safe?"
+    + urlencode({"next": node_target})
+)
+assert status == 400, f"Node secure parser control returned {status}, expected 400"
+
+status, _, _ = fetch(
+    "http://127.0.0.1:8186/framework/java/exact-origin-safe?"
+    + urlencode({"next": java_target})
+)
+assert status == 400, f"Java exact-origin control returned {status}, expected 400"
+
+status, _, _ = fetch(
+    "http://127.0.0.1:8186/framework/java/relative-safe?"
+    + urlencode({"next": "//localhost:8183/collect?case=compose-java-safe"})
+)
+assert status == 400, f"Java relative-path control returned {status}, expected 400"
+
+aspnet_target = "http://localhost:8183/collect?case=compose-aspnet"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8187/framework/aspnet/host-only?"
+    + urlencode({"next": aspnet_target})
+)
+assert status == 302 and headers.get("Location") == aspnet_target
+status, _, _ = fetch(
+    "http://127.0.0.1:8187/framework/aspnet/host-only?"
+    + urlencode({"next": "http://localhost:9999/collect?case=blocked-unrelated-port"})
+)
+assert status == 400, f"ASP.NET Core host-only fixture allowed an unrelated local port: {status}"
+status, _, _ = fetch(
+    "http://127.0.0.1:8187/framework/aspnet/exact-origin-safe?"
+    + urlencode({"next": aspnet_target})
+)
+assert status == 400, f"ASP.NET Core exact-origin control returned {status}, expected 400"
+aspnet_network = "//localhost:8183/collect?case=compose-aspnet-relative"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8187/framework/aspnet/relative-prefix?"
+    + urlencode({"next": aspnet_network})
+)
+assert status == 302 and headers.get("Location") == aspnet_network
+status, _, _ = fetch(
+    "http://127.0.0.1:8187/framework/aspnet/relative-safe?"
+    + urlencode({"next": aspnet_network})
+)
+assert status == 400, f"ASP.NET Core relative control returned {status}, expected 400"
+
+spring_target = "http://localhost:8188@localhost:8183/collect?case=compose-spring"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8188/framework/spring/prefix-authority?"
+    + urlencode({"next": spring_target})
+)
+assert status == 302 and headers.get("Location") == spring_target
+status, _, _ = fetch(
+    "http://127.0.0.1:8188/framework/spring/exact-origin-safe?"
+    + urlencode({"next": spring_target})
+)
+assert status == 400, f"Spring exact-origin control returned {status}, expected 400"
+spring_network = "//localhost:8183/collect?case=compose-spring-relative"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8188/framework/spring/relative-prefix?"
+    + urlencode({"next": spring_network})
+)
+assert status == 302 and headers.get("Location") == spring_network
+status, _, _ = fetch(
+    "http://127.0.0.1:8188/framework/spring/relative-safe?"
+    + urlencode({"next": spring_network})
+)
+assert status == 400, f"Spring relative control returned {status}, expected 400"
+
+print("Compose smoke checks passed: learner page and vulnerable/secure Python, Node, Java, ASP.NET Core and Spring Boot fixtures.")
+PY
+
+# Verify the full stack can recover cleanly after a container restart.
+"${COMPOSE[@]}" restart
+wait_for_healthy_services
+printf 'Compose integration smoke test passed.\n'

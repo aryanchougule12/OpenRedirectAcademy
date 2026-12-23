@@ -1,0 +1,109 @@
+services:
+  academy:
+    build: .
+    command: ["redirect-academy", "serve", "--host", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:8181:8181"
+      - "127.0.0.1:8182:8182"
+      - "127.0.0.1:8183:8183"
+      - "127.0.0.1:8184:8184"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; [urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=2).read() for p in (8181, 8182, 8183, 8184)]"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  node-parser:
+    build:
+      context: .
+      dockerfile: redirect_academy/node_service/Dockerfile
+    environment:
+      NODE_BIND: 0.0.0.0
+      NODE_PORT: 8185
+      NODE_ORIGIN: http://localhost:8185
+      ATTACKER_ORIGIN: http://localhost:8183
+    ports:
+      - "127.0.0.1:8185:8185"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8185/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    depends_on:
+      academy:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+  java-parser:
+    build:
+      context: .
+      dockerfile: redirect_academy/java_service/Dockerfile
+    environment:
+      JAVA_BIND: 0.0.0.0
+      JAVA_PORT: 8186
+      JAVA_ORIGIN: http://localhost:8186
+      ATTACKER_ORIGIN: http://localhost:8183
+    ports:
+      - "127.0.0.1:8186:8186"
+    healthcheck:
+      test:
+        - CMD
+        - java
+        - --add-modules
+        - jdk.httpserver
+        - -cp
+        - /app
+        - RedirectParserServer
+        - --check
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 8s
+    depends_on:
+      academy:
+        condition: service_healthy
+    restart: unless-stopped
+
+  aspnet-parser:
+    build:
+      context: .
+      dockerfile: redirect_academy/aspnet_service/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:8187
+      ASPNET_PORT: 8187
+      ASPNET_ORIGIN: http://localhost:8187
+      ATTACKER_ORIGIN: http://localhost:8183
+    ports:
+      - "127.0.0.1:8187:8187"
+    depends_on:
+      academy:
+        condition: service_healthy
+    restart: unless-stopped
+
+  spring-parser:
+    build:
+      context: .
+      dockerfile: redirect_academy/spring_service/Dockerfile
+    environment:
+      SPRING_BIND: 0.0.0.0
+      SPRING_PORT: 8188
+      ACADEMY_ORIGIN: http://localhost:8188
+      ACADEMY_ATTACKER_ORIGIN: http://localhost:8183
+    ports:
+      - "127.0.0.1:8188:8188"
+    depends_on:
+      academy:
+        condition: service_healthy
+    restart: unless-stopped
