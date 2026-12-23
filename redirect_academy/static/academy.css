@@ -1,0 +1,28 @@
+/* Open Redirect Academy — expanded practice-path styles.
+   Additive layer loaded after style.css. Reuses the existing design tokens
+   (--panel, --line, --text, --muted, --accent, --ok) and never redefines the
+   base layout, so the original stylesheet keeps working unchanged. */
+
+.method-panel .method-steps { margin: 6px 0 16px; padding-left: 22px; }
+.method-panel .method-steps li { margin: 6px 0; color: var(--muted); }
+.level-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.level-legend div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.level-legend dt { font-weight: 700; color: var(--accent); font-size: 12px; letter-spacing: .04em; }
+.level-legend dd { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+.control-recipe { margin-top: 2px; }
+.control-recipe[hidden] { display: none; }
+.control-recipe summary { cursor: pointer; color: var(--accent); }
+.control-recipe pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0b1222; border-radius: 8px; padding: 12px; font-size: 12px; }
+
+.finding-box { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.finding-box h3 { margin: 0 0 4px; }
+.finding-note { font-size: 12px; margin: 0 0 8px; }
+.finding-label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.finding-select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: #0d1528; color: var(--text); font: inherit; }
+.finding-select:focus { outline: none; border-color: var(--accent); }
+.challenge.has-finding .finding-select { border-color: var(--ok); }
+
+@media (max-width: 760px) {
+  .level-legend { grid-template-columns: 1fr; }
+}

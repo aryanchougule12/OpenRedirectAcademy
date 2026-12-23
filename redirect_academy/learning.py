@@ -2,6 +2,30 @@
 
 This module contains only learner-facing instructions. It does not import the
 manifest or expose expected labels, case IDs, or evaluator metadata.
+
+INTEGRATION NOTE (changes on the claude/exp-learning branch)
+------------------------------------------------------------
+The practice path was expanded from 20 to 35 exercises spanning Levels 0-6
+(Easy -> Hard) and covering more of the lab's input-surface families: the
+query-parameter zoo, redirect status variants, Refresh/meta-refresh, path
+segments, Host/Referer/Forwarded/X-Original-URL headers, login/logout return
+values, array parameters, weak-allowlist bypasses, decode/normalization tricks,
+multi-hop redirect chains, the browser DOM navigation sinks, and an OIDC
+post-logout flow kept conceptually separate from the SAML RelayState exercise.
+
+Non-leak design:
+  * This module never imports ``redirect_academy.manifest`` and embeds no
+    private ``case_id`` values nor any per-route ``expected`` (vulnerable/safe)
+    answer key.
+  * The only occurrences of the word "vulnerable" are inside the literal
+    request recipe ``mode=vulnerable``, which is a request mode the learner
+    chooses when probing the identity-service fixture -- it is NOT a statement
+    about whether a route is vulnerable. The non-leak test asserts
+    count("vulnerable") == count("mode=vulnerable").
+  * Self-grading is browser-local and self-reported: the learner records which
+    outcome *they* observed from a fixed option set shared by every exercise.
+    No correct answer is stored, served, or compared, so the ground truth is
+    never revealed. See redirect_academy/static/ACADEMY_NOTES.md.
 """
 
 from __future__ import annotations
@@ -38,6 +62,21 @@ ASPNET = "http://localhost:8187"
 SPRING = "http://localhost:8188"
 SINK = "http://localhost:8183/collect?case=academy-practice"
 ENCODED_SINK = quote(SINK, safe="")
+
+
+def _enc(value: str) -> str:
+    return quote(value, safe="")
+
+
+def _sink(marker: str) -> str:
+    """Build a controlled attacker-sink URL for a practice marker (not a case_id)."""
+    return f"http://localhost:8183/collect?case=academy-{marker}"
+
+
+# A leading "/\\" path that a browser normalizes into a protocol-relative "//"
+# network-path reference. Kept as a plain constant so no backslash appears inside
+# an f-string replacement field (unsupported on the py311 target).
+_BACKSLASH_PROBE = "/\\localhost:8183/collect?case=academy-backslash"
 
 
 def _get_url(origin: str, path: str, parameter: str, value: str = SINK) -> str:
@@ -109,7 +148,7 @@ CHALLENGES: tuple[Challenge, ...] = (
         f"{PORTAL}/redirect/hpp-safe?next={quote('/dashboard', safe='')}&next={ENCODED_SINK}",
     ),
     Challenge(
-        "weak-prefix", 2, "Medium", "Challenge an origin-prefix check",
+        "origin-prefix-check", 2, "Medium", "Challenge an origin-prefix check",
         "Determine whether a string-prefix decision matches the browser's parsed destination authority.",
         "Python / HTTP", "URL validation", "GET", "/account/continue?url={destination}",
         f"curl -i '{PORTAL}/account/continue?url={quote(PORTAL + '@localhost:8183/collect?case=academy-prefix', safe='')}'",
@@ -129,7 +168,7 @@ CHALLENGES: tuple[Challenge, ...] = (
         _get_url(PORTAL, "/framework/python/relative-safe", "next", "//localhost:8183/collect?case=academy-python"),
     ),
     Challenge(
-        "dom-query", 3, "High", "Follow a browser query source",
+        "client-query-source", 3, "High", "Follow a browser query source",
         "Trace a query-string source into a JavaScript navigation sink in a real browser.",
         "Browser / JavaScript", "Query-to-DOM", "GET", "/client/query?url={destination}",
         f"{PORTAL}/client/query?url={ENCODED_SINK}",
@@ -149,7 +188,7 @@ CHALLENGES: tuple[Challenge, ...] = (
         f"{IDP}/authorize?client_id=academy-client&mode=secure&redirect_uri={quote(PORTAL + '@localhost:8183/collect?case=academy-oauth', safe='')}&state=training",
     ),
     Challenge(
-        "saml-relay", 4, "Hard", "Review a SAML-style RelayState return",
+        "relaystate-return", 4, "Hard", "Review a SAML-style RelayState return",
         "Determine whether a post-assertion destination is restricted to registered local application routes.",
         "Python / SAML-style fixture", "RelayState", "GET", "/saml/acs?RelayState={destination}",
         f"curl -i '{PORTAL}/saml/acs?{urlencode({'RelayState': SINK})}'",
@@ -225,7 +264,7 @@ CHALLENGES: tuple[Challenge, ...] = (
         f"curl -i '{_get_url(SPRING, '/framework/spring/relative-prefix', 'next', '//localhost:8183/collect?case=academy-spring')}'",
         _get_url(SPRING, "/framework/spring/relative-prefix", "next", "//localhost:8183/collect?case=academy-spring"),
         ("Inspect how the route recognizes local paths.", "Resolve the supplied URI against the configured Spring origin.", "Compare with the single-rooted relative-path control."),
-        ("Supplied URI", "Resolved authority", "Vulnerable and control responses"),
+        ("Supplied URI", "Resolved authority", "Primary and control responses"),
         _get_url(SPRING, "/framework/spring/relative-safe", "next", "//localhost:8183/collect?case=academy-spring"),
     ),
     Challenge(
@@ -263,6 +302,257 @@ CHALLENGES: tuple[Challenge, ...] = (
         ("Send two different destination values.", "Compare the Location response for both requests.", "A fixed external destination is not automatically an input-controlled redirect."),
         ("Two request values", "Two Location headers", "Whether the destination changes"),
         f"{PORTAL}/partners/logout",
+    ),
+    # --- Level 0: query-parameter reconnaissance -------------------------------
+    Challenge(
+        "survey-parameter-names", 0, "Easy", "Survey redirect parameter names",
+        "Enumerate the common destination parameter names and confirm which ones reach the response Location.",
+        "Python / HTTP", "Query parameter", "GET",
+        "/redirect/{next|destination|callback|goto|target|out}?{name}={destination}",
+        (
+            f"curl -i '{_get_url(PORTAL, '/redirect/next', 'next', _sink('next'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/destination', 'destination', _sink('destination'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/callback', 'callback', _sink('callback'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/goto', 'goto', _sink('goto'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/target', 'target', _sink('target'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/out', 'out', _sink('out'))}'"
+        ),
+        _get_url(PORTAL, "/redirect/next", "next"),
+        ("List the destination parameter names an application might accept.",
+         "Send the same controlled sink value through each parameter in turn.",
+         "Record which parameter names are reflected into the Location header."),
+        ("Parameter name tested", "Status code", "Location header", "Sink event"),
+        f"{PORTAL}/redirect/alias-safe?returnTo={ENCODED_SINK}",
+    ),
+    Challenge(
+        "status-code-preservation", 0, "Easy", "Compare redirect status codes",
+        "Confirm that the destination is input-controlled across 301, 302, 303, 307 and 308 responses.",
+        "Python / HTTP", "Query parameter", "GET", "/redirect/status/{301|302|303|307|308}?url={destination}",
+        (
+            f"curl -i '{_get_url(PORTAL, '/redirect/status/301', 'url', _sink('status-301'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/status/302', 'url', _sink('status-302'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/status/307', 'url', _sink('status-307'))}'\n"
+            f"curl -i '{_get_url(PORTAL, '/redirect/status/308', 'url', _sink('status-308'))}'"
+        ),
+        _get_url(PORTAL, "/redirect/status/302", "url"),
+        ("Note the response status for each variant without following the redirect.",
+         "Check whether the same destination value is echoed regardless of status.",
+         "Retest against the fixed-status control and compare the Location header."),
+        ("Response status", "Location header", "Whether the destination tracks the input"),
+        _get_url(PORTAL, "/redirect/status-safe/302", "url"),
+    ),
+    # --- Level 1: alternative response and header surfaces ---------------------
+    Challenge(
+        "refresh-header", 1, "Medium", "Trace a Refresh response header",
+        "Determine whether a query value reaches the HTTP Refresh header used for delayed navigation.",
+        "Python / HTTP", "Refresh response header", "GET", "/redirect/refresh?url={destination}",
+        f"curl -i '{_get_url(PORTAL, '/redirect/refresh', 'url', _sink('refresh'))}'",
+        _get_url(PORTAL, "/redirect/refresh", "url", _sink("refresh")),
+        ("A Refresh header navigates the browser after a delay rather than with a 3xx status.",
+         "Read the Refresh header value and compare it with the supplied destination.",
+         "Retest the control, which only accepts a strict same-origin destination."),
+        ("Response status", "Refresh header value", "Final destination or sink event"),
+        _get_url(PORTAL, "/redirect/refresh-safe", "url", _sink("refresh")),
+    ),
+    Challenge(
+        "meta-refresh", 1, "Medium", "Follow an HTML meta refresh",
+        "Confirm whether an HTML meta refresh tag carries an input-controlled destination into the browser.",
+        "Browser / HTML", "HTML meta refresh", "GET", "/redirect/meta?url={destination}",
+        f"curl -i '{_get_url(PORTAL, '/redirect/meta', 'url', _sink('meta'))}'",
+        _get_url(PORTAL, "/redirect/meta", "url", _sink("meta")),
+        ("The HTTP status is 200; the navigation lives in a <meta http-equiv=\"refresh\"> tag.",
+         "Inspect the response body and locate the content attribute URL.",
+         "Open the page in a real browser and record the final origin and sink event."),
+        ("Response body meta tag", "Browser final URL", "Sink event", "Control response"),
+        _get_url(PORTAL, "/redirect/meta-safe", "url", _sink("meta")),
+    ),
+    Challenge(
+        "path-segment", 1, "Medium", "Trace a path-segment destination",
+        "Determine whether a URL embedded in the request path is used to build the redirect destination.",
+        "Python / HTTP", "Path segment", "GET", "/redirect/path/{destination}",
+        f"curl -i '{PORTAL}/redirect/path/{SINK}'",
+        f"{PORTAL}/redirect/path/{SINK}",
+        ("The destination is part of the path itself, not a query parameter.",
+         "Place a full controlled URL after the route prefix.",
+         "Compare with the single-rooted path control that keeps navigation local."),
+        ("Request path", "Status code", "Location header"),
+        f"{PORTAL}/redirect/path-safe/dashboard",
+    ),
+    Challenge(
+        "host-header", 1, "Medium", "Inspect Host-header reflection",
+        "Assess whether the request Host header is reflected into an absolute redirect authority.",
+        "Python / HTTP", "Host header", "GET", "/redirect/host",
+        f"curl -i '{PORTAL}/redirect/host' -H 'Host: localhost:8183'",
+        None,
+        ("Identify which request header the route reads to build the absolute URL.",
+         "Override the Host header with the controlled sink authority.",
+         "Retest the control, which ignores the supplied Host header."),
+        ("Request Host header", "Location header", "Sink event"),
+        None,
+        f"curl -i '{PORTAL}/redirect/host-safe' -H 'Host: localhost:8183'",
+    ),
+    Challenge(
+        "referer-trust", 1, "Medium", "Test Referer-header trust",
+        "Determine whether the Referer header is trusted as a redirect destination.",
+        "Python / HTTP", "Referer header", "GET", "/redirect/referer",
+        f"curl -i '{PORTAL}/redirect/referer' -H 'Referer: {SINK}'",
+        None,
+        ("The Referer header is attacker-influenced in many navigation flows.",
+         "Set the Referer header to the controlled sink URL.",
+         "Compare with the control that validates the Referer before using it."),
+        ("Request Referer header", "Location header", "Sink event"),
+        None,
+        f"curl -i '{PORTAL}/redirect/referer-safe' -H 'Referer: {SINK}'",
+    ),
+    Challenge(
+        "proxy-rewrite-headers", 1, "Medium", "Compare proxy-rewrite headers",
+        "Check whether proxy-oriented rewrite headers influence the redirect authority or destination.",
+        "Python / HTTP", "Forwarded and X-Original-URL headers", "GET",
+        "/redirect/forwarded · /redirect/original-url",
+        (
+            f"curl -i '{PORTAL}/redirect/forwarded' -H 'Forwarded: host=localhost:8183'\n"
+            f"curl -i '{PORTAL}/redirect/original-url' -H 'X-Original-URL: {SINK}'"
+        ),
+        None,
+        ("These headers are normally set by trusted front-end proxies, not clients.",
+         "Supply each header with the controlled sink authority or URL.",
+         "Retest both safe counterparts and compare the Location headers."),
+        ("Request header set", "Location header", "Sink event", "Control responses"),
+        None,
+        (
+            f"curl -i '{PORTAL}/redirect/forwarded-safe' -H 'Forwarded: host=localhost:8183'\n"
+            f"curl -i '{PORTAL}/redirect/original-url-safe' -H 'X-Original-URL: {SINK}'"
+        ),
+    ),
+    Challenge(
+        "auth-return-url", 1, "Medium", "Follow login and logout return values",
+        "Trace a return destination from login completion and logout continuation into a redirect.",
+        "Python / HTTP", "Login/logout return value", "POST, GET",
+        "/auth/login (field: return_to) · /auth/logout?continue={destination}",
+        (
+            f"curl -i -X POST '{PORTAL}/auth/login' --data-urlencode 'return_to={SINK}'\n"
+            f"curl -i '{_get_url(PORTAL, '/auth/logout', 'continue', _sink('logout'))}'"
+        ),
+        _get_url(PORTAL, "/auth/logout", "continue", _sink("logout")),
+        ("Authentication flows frequently carry a post-login return destination.",
+         "Submit a controlled return_to field and a controlled logout continue value.",
+         "Retest both safe counterparts that restrict the return destination."),
+        ("Submitted return value", "Status and Location", "Sink event", "Control responses"),
+        None,
+        (
+            f"curl -i -X POST '{PORTAL}/auth/login-safe' --data-urlencode 'return_to={SINK}'\n"
+            f"curl -i '{_get_url(PORTAL, '/auth/logout-safe', 'continue', _sink('logout'))}'"
+        ),
+    ),
+    # --- Level 2: parsing ambiguity and weak validation ------------------------
+    Challenge(
+        "array-parameter", 2, "Medium", "Probe bracketed array parameters",
+        "Determine how a framework collapses a bracketed array parameter when choosing the redirect destination.",
+        "Python / HTTP", "Array query parameter", "GET", "/redirect/array?next[]={first}&next[]={second}",
+        f"curl -i '{PORTAL}/redirect/array?next[]={_enc('/dashboard')}&next[]={_enc(SINK)}'",
+        f"{PORTAL}/redirect/array?next[]={_enc('/dashboard')}&next[]={_enc(SINK)}",
+        ("Supply the array parameter twice with a local value and a controlled value.",
+         "Observe which element the route selects when it builds the Location.",
+         "Compare the validated array control that rejects external authorities."),
+        ("Raw query string", "Array element selected", "Location header"),
+        f"{PORTAL}/redirect/array-safe?next[]={_enc('/dashboard')}&next[]={_enc(SINK)}",
+    ),
+    Challenge(
+        "weak-allowlist-bypass", 2, "Medium", "Defeat weak allowlist checks",
+        "Craft destinations that satisfy substring, suffix and regular-expression allowlists while resolving to a foreign authority.",
+        "Python / HTTP", "URL validation", "GET",
+        "/navigation/external · /partners/launch · /identity/return · /session/continue",
+        (
+            f"curl -i '{_get_url(PORTAL, '/navigation/external', 'url', 'http://localhost:8183/collect?case=academy-substring&note=localhost:8181')}'\n"
+            f"curl -i '{_get_url(PORTAL, '/partners/launch', 'url', 'http://localhost:8181.localhost:8183/collect?case=academy-suffix')}'\n"
+            f"curl -i '{_get_url(PORTAL, '/identity/return', 'url', 'http://localhost:8181.localhost:8183/collect?case=academy-netloc')}'\n"
+            f"curl -i '{_get_url(PORTAL, '/session/continue', 'url', 'http://localhost-8183.localhost:8183/collect?case=academy-regex')}'"
+        ),
+        _get_url(PORTAL, "/navigation/external", "url"),
+        ("A trusted token appearing anywhere in the string is not the same as the parsed authority.",
+         "Place the trusted value where the check looks, but where the browser ignores it (userinfo, a subdomain label, a query note).",
+         "Parse each candidate and compare its real host and port with the strict-validation control."),
+        ("Candidate destination string", "Parsed host and port", "Location header", "Strict control rejection"),
+        f"{PORTAL}/validation/strict?url={ENCODED_SINK}",
+    ),
+    # --- Level 3: decoding, normalization, chains and the browser --------------
+    Challenge(
+        "decode-and-normalization", 3, "High", "Exploit decode and normalization gaps",
+        "Find destinations that a validator accepts but the browser normalizes into a foreign origin.",
+        "Python / Browser", "URL validation and browser normalization", "GET",
+        "/account/finish · /settings/continue · /partners/open · /assets/preview · /continue/path",
+        (
+            f"curl -i '{_get_url(PORTAL, '/account/finish', 'url', _enc(_sink('decode')))}'\n"
+            f"curl -i '{PORTAL}/partners/open?url={_enc('http://evil。localhost:8183/collect?case=academy-unicode')}'\n"
+            f"curl -i '{PORTAL}/assets/preview?url={_enc('http://2130706433:8183/collect?case=academy-numeric')}'\n"
+            f"curl -i '{PORTAL}/continue/path?next={_enc(_BACKSLASH_PROBE)}'"
+        ),
+        f"{PORTAL}/assets/preview?url={_enc('http://2130706433:8183/collect?case=academy-numeric')}",
+        ("A validator may decode once, strip control characters, or only scan ASCII.",
+         "Try a double-encoded URL, a Unicode dot host, a numeric IPv4 host and a backslash path.",
+         "Use a real browser for the normalization cases; the HTTP response alone may not prove the final origin."),
+        ("Validator input", "Browser-normalized origin", "Location or browser final URL", "Sink event"),
+        f"{PORTAL}/validation/strict?url={ENCODED_SINK}",
+    ),
+    Challenge(
+        "redirect-chain", 3, "High", "Trace a multi-hop redirect chain",
+        "Follow an internal redirect chain and determine whether the final hop becomes an open redirect.",
+        "Python / HTTP", "Multi-hop redirect", "GET", "/chain/start?next={destination}",
+        (
+            f"curl -i '{_get_url(PORTAL, '/chain/start', 'next', _sink('chain'))}'\n"
+            f"curl -iL '{_get_url(PORTAL, '/chain/start', 'next', _sink('chain'))}'"
+        ),
+        _get_url(PORTAL, "/chain/start", "next", _sink("chain")),
+        ("Record the first hop before following redirects, then follow the full chain with -L.",
+         "Track how the destination value is carried across each internal hop.",
+         "Compare the chain against its safe counterpart that keeps every hop local."),
+        ("First-hop Location", "Intermediate hops", "Final destination or sink event", "Control response"),
+        _get_url(PORTAL, "/chain/start-safe", "next", _sink("chain")),
+    ),
+    Challenge(
+        "dom-navigation-sinks", 3, "High", "Compare browser navigation sinks",
+        "Observe how different client-side navigation APIs consume an input-controlled destination.",
+        "Browser / JavaScript", "Query-to-DOM navigation sinks", "GET",
+        "/redirect/js · /redirect/js-assign · /redirect/js-replace · /redirect/window-open · /client/hash",
+        (
+            f"# Open each in a real browser and watch the final origin / sink event\n"
+            f"{_get_url(PORTAL, '/redirect/js', 'url', _sink('js-href'))}\n"
+            f"{_get_url(PORTAL, '/redirect/js-assign', 'url', _sink('js-assign'))}\n"
+            f"{_get_url(PORTAL, '/redirect/js-replace', 'url', _sink('js-replace'))}\n"
+            f"{PORTAL}/client/hash#{_sink('fragment')}"
+        ),
+        _get_url(PORTAL, "/redirect/js", "url", _sink("js-href")),
+        ("Each script reads the destination and calls a different navigation API.",
+         "Compare location.href, location.assign(), location.replace() and window.open().",
+         "An HTTP response does not prove DOM navigation; confirm the final origin in a browser."),
+        ("DOM source", "Navigation API used", "Browser final URL", "Sink event"),
+        _get_url(PORTAL, "/redirect/js-safe", "url", _sink("js-href")),
+    ),
+    # --- Level 4: identity-service protocol flow (OIDC, kept separate from SAML)
+    Challenge(
+        "oidc-post-logout", 4, "Hard", "Inspect an OIDC post-logout redirect",
+        "Examine whether RP-initiated logout validates the post-logout redirect URI exactly or only by prefix.",
+        "Python / OIDC fixture", "OIDC post_logout_redirect_uri", "GET",
+        "/logout?client_id=academy-client&post_logout_redirect_uri={uri}",
+        (
+            f"curl -i '{IDP}/logout?client_id=academy-client"
+            f"&post_logout_redirect_uri={_enc(PORTAL + '@localhost:8183/collect?case=academy-oidc')}"
+            "&id_token_hint=ACADEMY-LOGOUT-HINT-NOT-A-REAL-TOKEN&state=training'"
+        ),
+        (
+            f"{IDP}/logout?client_id=academy-client"
+            f"&post_logout_redirect_uri={_enc(PORTAL + '@localhost:8183/collect?case=academy-oidc')}"
+            "&id_token_hint=ACADEMY-LOGOUT-HINT-NOT-A-REAL-TOKEN&state=training"
+        ),
+        ("Compare the registered post-logout URI with the supplied one structurally.",
+         "The id_token_hint here is a synthetic training marker, not a real token.",
+         "Retest the secure mode, which requires an exact registered post-logout URI."),
+        ("Supplied post-logout URI", "Prefix vs exact comparison", "Returned state and final origin"),
+        (
+            f"{IDP}/logout?client_id=academy-client&mode=secure"
+            f"&post_logout_redirect_uri={_enc(PORTAL + '@localhost:8183/collect?case=academy-oidc')}"
+            "&id_token_hint=ACADEMY-LOGOUT-HINT-NOT-A-REAL-TOKEN&state=training"
+        ),
     ),
 )
 
@@ -307,6 +597,16 @@ def render_academy_html() -> str:
                 <section class="hint-box"><h3>Progressive hints</h3><ol class="hints">{hints}</ol>
                 <button type="button" class="reveal-hint">Reveal next hint</button></section>
                 <section class="evidence-box"><h3>Evidence checklist</h3>{evidence}</section>
+                <section class="finding-box"><h3>Record your finding</h3>
+                <p class="muted finding-note">Self-reported and stored only in this browser. No answer key is loaded, so nothing is auto-graded.</p>
+                <label class="finding-label">Your conclusion
+                <select class="finding-select">
+                <option value="">Not yet investigated</option>
+                <option value="reached">I reached the controlled sink (input-controlled)</option>
+                <option value="contained">Destination stayed on an allowed origin / request rejected</option>
+                <option value="fixed">Destination stayed fixed regardless of input</option>
+                <option value="revisit">Inconclusive — needs another pass</option>
+                </select></label></section>
                 <div class="challenge-footer"><button type="button" class="complete-challenge">Mark completed</button>
                 {control_retest}</div>
             </article>'''
@@ -316,9 +616,25 @@ def render_academy_html() -> str:
         f'<option value="{level}">Level {level}</option>' for level in range(7)
     )
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Open Redirect Academy · Practice Path</title><link rel="stylesheet" href="/static/style.css"></head>
+    <title>Open Redirect Academy · Practice Path</title><link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/academy.css"></head>
     <body><main class="shell"><p class="eyebrow">LOCAL PRACTICE GUIDE</p><h1>Open Redirect Academy</h1>
-    <p class="muted">Seven learning levels · Easy, Medium, High and Hard · Python, Node.js 22, Java 21, .NET 10 and Spring Boot 4.2.1 fixtures</p>
+    <p class="muted">Seven learning levels · {len(CHALLENGES)} exercises · Easy, Medium, High and Hard · Python, Node.js 22, Java 21, .NET 10 and Spring Boot 4.2.1 fixtures</p>
+    <section class="panel method-panel"><h2>How to work an exercise</h2>
+    <ol class="method-steps">
+    <li>Copy the request recipe and run it, or open the probe target in a browser.</li>
+    <li>Capture evidence: status, the destination header or DOM sink, the browser's final origin, and any controlled sink event.</li>
+    <li>Tick the evidence checklist, then record the outcome you observed.</li>
+    <li>Retest the paired mitigation control and compare the two responses.</li>
+    </ol>
+    <dl class="level-legend">
+    <div><dt>Level 0</dt><dd>Easy · direct query redirects and parameter discovery</dd></div>
+    <div><dt>Level 1</dt><dd>Medium · forms, JSON, headers, auth return values and alternative response surfaces</dd></div>
+    <div><dt>Level 2</dt><dd>Medium · parsing ambiguity, HTTP methods and weak allowlists</dd></div>
+    <div><dt>Level 3</dt><dd>High · decoding, browser normalization, chains and DOM navigation sinks</dd></div>
+    <div><dt>Level 4</dt><dd>Hard · identity-service protocol flows (OAuth, OIDC, SAML RelayState) and parser differentials</dd></div>
+    <div><dt>Levels 5–6</dt><dd>Hard · Java, ASP.NET Core and Spring Boot framework URL-validation fixtures</dd></div>
+    </dl></section>
     <section class="panel progress-panel"><div class="progress-heading"><h2>Your local progress</h2><strong id="progress-label">0 / {len(CHALLENGES)} completed</strong></div>
     <progress id="course-progress" value="0" max="{len(CHALLENGES)}"></progress>
     <p class="muted">Progress is self-reported and saved only in this browser. It is not an automatic assessment; no account or server-side learner profile is created.</p>
@@ -334,10 +650,14 @@ def render_academy_html() -> str:
     <p class="muted">The practice path intentionally does not publish expected labels or scanner score data. The ground-truth manifest remains a local evaluation resource.</p></section>
     </main><script>
     (() => {{
-      const key = 'open-redirect-academy-progress-v1';
+      const key = 'open-redirect-academy-progress-v2';
+      const findingsKey = 'open-redirect-academy-findings-v1';
       const cards = [...document.querySelectorAll('.challenge')];
       const read = () => {{ try {{ return new Set(JSON.parse(localStorage.getItem(key) || '[]')); }} catch (_) {{ return new Set(); }} }};
       const write = (done) => {{ try {{ localStorage.setItem(key, JSON.stringify([...done])); }} catch (_) {{ /* progress remains usable for this page load */ }} }};
+      const readFindings = () => {{ try {{ return JSON.parse(localStorage.getItem(findingsKey) || '{{}}'); }} catch (_) {{ return {{}}; }} }};
+      const writeFindings = (data) => {{ try {{ localStorage.setItem(findingsKey, JSON.stringify(data)); }} catch (_) {{ /* findings remain usable for this page load */ }} }};
+      let findings = readFindings();
       const validIds = new Set(cards.map(card => card.dataset.challenge));
       let done = new Set([...read()].filter(id => validIds.has(id)));
       const progressLabel = document.querySelector('#progress-label');
@@ -357,6 +677,17 @@ def render_academy_html() -> str:
         }});
       }};
       cards.forEach(card => {{
+        const id = card.dataset.challenge;
+        const finding = card.querySelector('.finding-select');
+        if (finding) {{
+          if (findings[id]) finding.value = findings[id];
+          card.classList.toggle('has-finding', !!finding.value);
+          finding.addEventListener('change', () => {{
+            if (finding.value) {{ findings[id] = finding.value; }} else {{ delete findings[id]; }}
+            writeFindings(findings);
+            card.classList.toggle('has-finding', !!finding.value);
+          }});
+        }}
         card.querySelector('.complete-challenge').addEventListener('click', () => {{
           const id = card.dataset.challenge;
           done.has(id) ? done.delete(id) : done.add(id);
@@ -392,8 +723,8 @@ def render_academy_html() -> str:
             (surface === 'post' && (surfaceText.includes('post') || surfaceText.includes('json'))) ||
             (surface === 'header' && surfaceText.includes('header')) ||
             (surface === 'validation' && (surfaceText.includes('validation') || surfaceText.includes('uri authority') || surfaceText.includes('uri resolution'))) ||
-            (surface === 'browser' && surfaceText.includes('dom')) ||
-            (surface === 'protocol' && (surfaceText.includes('oauth') || surfaceText.includes('relaystate'))) ||
+            (surface === 'browser' && (surfaceText.includes('dom') || surfaceText.includes('meta refresh') || surfaceText.includes('normalization'))) ||
+            (surface === 'protocol' && ['oauth', 'oidc', 'relaystate', 'post_logout', 'saml', 'return value', 'multi-hop'].some(token => surfaceText.includes(token))) ||
             (surface === 'runtime' && ['java', 'node', 'asp.net', 'spring boot'].some(runtime => card.querySelector('.challenge-meta').textContent.toLowerCase().includes(runtime)));
           const textMatch = !text || card.dataset.search.includes(text);
           const show = levelMatch && surfaceMatch && textMatch;
@@ -406,8 +737,14 @@ def render_academy_html() -> str:
       document.querySelector('#level-filter').addEventListener('change', applyFilters);
       document.querySelector('#surface-filter').addEventListener('change', applyFilters);
       document.querySelector('#reset-progress').addEventListener('click', () => {{
-        if (!window.confirm('Reset all practice progress in this browser?')) return;
-        done = new Set(); write(done); refresh();
+        if (!window.confirm('Reset all practice progress and recorded findings in this browser?')) return;
+        done = new Set(); write(done);
+        findings = {{}}; writeFindings(findings);
+        cards.forEach(card => {{
+          const select = card.querySelector('.finding-select');
+          if (select) {{ select.value = ''; card.classList.remove('has-finding'); }}
+        }});
+        refresh();
       }});
       refresh(); applyFilters();
     }})();
