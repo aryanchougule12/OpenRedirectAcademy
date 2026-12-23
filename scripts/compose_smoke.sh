@@ -291,52 +291,52 @@ assert status == 400, f"Spring relative control returned {status}, expected 400"
 
 # Expansion runtime/proxy services: each is built as its own container and
 # all published host ports remain loopback-only.
-nginx_target = "http://localhost:8183/collect?case=compose-nginx"
+nginx_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
     "http://127.0.0.1:8189/nginx/redirect/arg?" + urlencode({"url": nginx_target})
 )
-assert status == 302 and headers.get("Location") == nginx_target
+assert status == 302 and headers.get("Location") == nginx_target, (status, headers.get("Location"))
 status, headers, _ = fetch(
     "http://127.0.0.1:8189/nginx/redirect/arg-safe?" + urlencode({"url": nginx_target})
 )
 assert status == 302 and "/dashboard" in headers.get("Location", "")
 
-apache_target = "http://localhost:8183/collect?case=compose-apache"
+apache_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
     "http://127.0.0.1:8190/go?" + urlencode({"u": apache_target})
 )
-assert status == 302 and headers.get("Location") == apache_target
+assert status == 302 and headers.get("Location") == apache_target, (status, headers.get("Location"))
 status, headers, _ = fetch(
     "http://127.0.0.1:8190/go-safe?" + urlencode({"u": apache_target})
 )
 assert status == 302 and headers.get("Location", "").endswith("/dashboard")
 
-go_target = "http://localhost:8183/collect?case=compose-go"
+go_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
     "http://127.0.0.1:8191/go/http-redirect?" + urlencode({"next": go_target})
 )
-assert status == 302 and headers.get("Location") == go_target
+assert status == 302 and headers.get("Location") == go_target, (status, headers.get("Location"))
 status, _, _ = fetch(
     "http://127.0.0.1:8191/go/http-redirect-safe?" + urlencode({"next": go_target})
 )
 assert status == 400
 
-php_target = "http://localhost:8183/collect?case=compose-php"
+php_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
     "http://127.0.0.1:8192/php/header-location?" + urlencode({"url": php_target})
 )
-assert status == 302 and headers.get("Location") == php_target
+assert status == 302 and headers.get("Location") == php_target, (status, headers.get("Location"))
 status, _, _ = fetch(
     "http://127.0.0.1:8192/php/header-location?" + urlencode({"url": "https://evil.example/collect"})
 )
 assert status == 400
 
-saml_target = "http://localhost:8183/collect?case=compose-saml"
+saml_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
     "http://127.0.0.1:8193/saml/acs-relaystate-open?"
     + urlencode({"RelayState": saml_target})
 )
-assert status == 302 and headers.get("Location") == saml_target
+assert status == 302 and headers.get("Location") == saml_target, (status, headers.get("Location"))
 status, _, _ = fetch(
     "http://127.0.0.1:8193/saml/acs-relaystate-safe?"
     + urlencode({"RelayState": saml_target})
