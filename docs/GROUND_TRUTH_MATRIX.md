@@ -72,7 +72,7 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `oauth-redirect-uri-prefix` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live (crafted payload): 302 → https://app.academy.example.attacker.test/collect?code=... |
 | `oauth-redirect-uri-substring` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live (crafted payload): 302 → https://login.attacker.test/app.academy.example/cb?code=... |
 | `oauth-redirect-uri-wildcard` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live (crafted payload): 302 → https://evilacademy.example/collect?code=... |
-| `oidc-post-logout-prefix` | vuln | idp/python | oidc-logout·location |  |  | `safe-oidc-post-logout-exact` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `oidc-post-logout-prefix` | vuln | idp/python | oidc-logout·location |  |  | `safe-oidc-post-logout-exact` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=oidc-logout&state=demo-logout-state |
 | `oidc-post-logout-unvalidated` | vuln | idp/python | oidc-logout·location |  |  | `safe-oidc-post-logout-allowlist` | live (crafted payload): 302 → https://attacker.test/landing?state=repro-state |
 | `safe-java-exact-origin` | safe | java/java21 | query·exact-origin |  |  | — (is a control) | tests/test_framework_services.py (live java21) |
 | `safe-java-relative-resolve` | safe | java/java21 | query·validated-relative |  |  | — (is a control) | tests/test_framework_services.py (live java21) |
@@ -172,7 +172,7 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `srv-forwarded` | vuln | portal/python | Forwarded·location |  |  | `safe-forwarded` | live (crafted payload): 302 → http://evil.academy.example/collect |
 | `srv-header` | vuln | portal/python | X-Forwarded-Host·location |  |  | `safe-header` | live (crafted payload): 302 → http://evil.academy.example/collect |
 | `srv-host` | vuln | portal/python | Host·location |  |  | `safe-host` | live (crafted payload): 302 → http://evil.academy.example/collect |
-| `srv-hpp` | vuln | portal/python | duplicate-query·location |  |  | `safe-hpp` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `srv-hpp` | vuln | portal/python | duplicate-query·location |  |  | `safe-hpp` | live (crafted payload): 302 → http://localhost:8183/collect?case=hpp |
 | `srv-meta` | vuln | portal/python | query·meta |  |  | `safe-meta` | live (crafted payload): 200 → meta/body:<!doctype html><html><head><meta http-equiv="refresh" content="0;url=http://evil |
 | `srv-next` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
 | `srv-original-url` | vuln | portal/python | X-Original-URL·location |  |  | `safe-original-url` | live (crafted payload): 302 → http://evil.academy.example/collect |
@@ -207,10 +207,10 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 
 - live generic sweep: **64**
 - runtime live test: **48**
-- live crafted-payload (captured here): **32**
+- live crafted-payload (captured here): **34**
 - browser-navigation: **9**
-- crafted-payload → committed test: **4**
 - CI-only (.NET): **4**
+- crafted-payload → committed test: **2**
 
 ## Limitations
 
