@@ -293,11 +293,11 @@ assert status == 400, f"Spring relative control returned {status}, expected 400"
 # all published host ports remain loopback-only.
 nginx_target = "http://localhost:8183/collect"
 status, headers, _ = fetch(
-    "http://127.0.0.1:8189/nginx/redirect/arg?" + urlencode({"url": nginx_target})
+    "http://127.0.0.1:8189/nginx/redirect/arg?url=" + nginx_target
 )
 assert status == 302 and headers.get("Location") == nginx_target, (status, headers.get("Location"))
 status, headers, _ = fetch(
-    "http://127.0.0.1:8189/nginx/redirect/arg-safe?" + urlencode({"url": nginx_target})
+    "http://127.0.0.1:8189/nginx/redirect/arg-safe?url=" + nginx_target
 )
 assert status == 302 and "/dashboard" in headers.get("Location", "")
 
