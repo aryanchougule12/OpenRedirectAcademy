@@ -10,10 +10,10 @@
 - Redirect-following fetch preview with strict configured-loopback allowlisting, authority checks and per-hop revalidation.
 - HTTP Location status codes, Refresh/meta refresh, JavaScript navigation, window.open, DOM sources, login/logout return targets, OAuth/OIDC redirect-parameter fixtures, SAML-style RelayState, redirect chains, weak URL validators, parameter pollution and header/cookie/body/path input surfaces.
 - Method-specific HEAD, PUT, PATCH and DELETE redirect routes, paired with secure counterparts. Tests capture the first response without following it so original method/status semantics are observable.
-- Runtime-backed URL parser/framework exercises for Python, Node.js, Java, ASP.NET Core and Spring Boot.
-- A **113-case** ground-truth catalogue: **65 vulnerable** and **48 safe** cases. Every vulnerable case maps to a safe control. Exported metadata includes family, runtime, browser requirement, evidence type, request recipe and secure-control ID.
+- Runtime-backed URL parser/framework exercises for Python, Node.js, Java, ASP.NET Core, Spring Boot, Go and PHP, plus real nginx and Apache reverse-proxy redirect/normalization behaviour.
+- A **161-case** ground-truth catalogue: **92 vulnerable** and **69 safe** cases. Every vulnerable case maps to a safe control. Exported metadata includes family, runtime, browser requirement, evidence type, request recipe and secure-control ID. The latest expansion adds runtime-backed nginx, Apache, Go and PHP cases, a standalone realistic OAuth2/OIDC server (mounted under `/oauth2`) and a SAML RelayState service.
 - An offline evaluator producing JSON/Markdown scorecards with confirmed vs candidate findings, root-cause family/runtime/difficulty/surface grouping, and correct exclusion of browser-only cases in HTTP-only profiles.
-- A **20-exercise** learner path across Levels 0–6 with progressive hints, request recipes, evidence checklists, filters, mitigation retests and self-reported browser-local progress. The public learning page is separate from private ground-truth labels.
+- A **35-exercise** learner path across Levels 0–6 with progressive hints, request recipes, evidence checklists, filters, mitigation retests, optional browser-local self-grading and self-reported progress. The public learning page is separate from private ground-truth labels and does not expose them.
 
 ## Safety and protocol scope
 
