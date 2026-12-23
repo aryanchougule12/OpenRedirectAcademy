@@ -102,6 +102,10 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
+# Authoritative learner-path source. This module imports only the standard
+# library (no FastAPI), so it is importable here without installing the package.
+from redirect_academy.learning import CHALLENGES
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
         return None
@@ -128,7 +132,12 @@ def method_request(method: str, path: str, payload: dict | None = None):
 # The public learner page is present, but must not expose the private answer key.
 with urlopen("http://127.0.0.1:8181/academy", timeout=4) as response:
     page = response.read().decode("utf-8")
-assert response.status == 200 and page.count('class="challenge panel"') == 20
+panel_count = page.count('class="challenge panel"')
+expected_exercises = len(CHALLENGES)
+assert response.status == 200 and panel_count == expected_exercises, (
+    f"academy page rendered {panel_count} challenge panels, "
+    f"expected {expected_exercises} (len of redirect_academy.learning.CHALLENGES)"
+)
 assert "ground_truth" not in page.lower() and "data-expected=" not in page.lower()
 assert "secure_control_id" not in page and "case_id" not in page
 
