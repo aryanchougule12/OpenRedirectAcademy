@@ -31,12 +31,20 @@ services = {
     "java-parser": ("http://127.0.0.1:8186/health",),
     "aspnet-parser": ("http://127.0.0.1:8187/health",),
     "spring-parser": ("http://127.0.0.1:8188/health",),
+    "nginx-proxy": ("http://127.0.0.1:8189/health",),
+    "apache-proxy": ("http://127.0.0.1:8190/health",),
+    "go-parser": ("http://127.0.0.1:8191/health",),
+    "php-parser": ("http://127.0.0.1:8192/health",),
+    "saml-service": ("http://127.0.0.1:8193/health",),
 }
 
 def endpoint_is_healthy(url: str) -> bool:
     try:
         with urlopen(url, timeout=2) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+            body = response.read().decode("utf-8").strip()
+            if body == "ok":
+                return response.status == 200
+            payload = json.loads(body)
             return response.status == 200 and payload.get("status") == "ok"
     except Exception:
         return False
@@ -67,7 +75,7 @@ for attempt in range(90):
     )
     containers_ok = all(container_is_running(name) for name in services)
     if endpoints_ok and containers_ok:
-        print("All eight HTTP health endpoints are healthy and all five Compose containers are running.")
+        print("All thirteen HTTP health endpoints are healthy and all ten Compose containers are running.")
         break
     time.sleep(1)
 else:
@@ -91,7 +99,9 @@ assert_loopback_publication() {
 for spec in \
   "academy 8181" "academy 8182" "academy 8183" "academy 8184" \
   "node-parser 8185" "java-parser 8186" \
-  "aspnet-parser 8187" "spring-parser 8188"; do
+  "aspnet-parser 8187" "spring-parser 8188" \
+  "nginx-proxy 8189" "apache-proxy 8190" "go-parser 8191" \
+  "php-parser 8192" "saml-service 8193"; do
   read -r service port <<<"$spec"
   assert_loopback_publication "$service" "$port"
 done
@@ -279,7 +289,66 @@ status, _, _ = fetch(
 )
 assert status == 400, f"Spring relative control returned {status}, expected 400"
 
-print("Compose smoke checks passed: learner page and vulnerable/secure Python, Node, Java, ASP.NET Core and Spring Boot fixtures.")
+# Expansion runtime/proxy services: each is built as its own container and
+# all published host ports remain loopback-only.
+nginx_target = "http://localhost:8183/collect?case=compose-nginx"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8189/nginx/redirect/arg?" + urlencode({"url": nginx_target})
+)
+assert status == 302 and headers.get("Location") == nginx_target
+status, headers, _ = fetch(
+    "http://127.0.0.1:8189/nginx/redirect/arg-safe?" + urlencode({"url": nginx_target})
+)
+assert status == 302 and "/dashboard" in headers.get("Location", "")
+
+apache_target = "http://localhost:8183/collect?case=compose-apache"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8190/go?" + urlencode({"u": apache_target})
+)
+assert status == 302 and headers.get("Location") == apache_target
+status, headers, _ = fetch(
+    "http://127.0.0.1:8190/go-safe?" + urlencode({"u": apache_target})
+)
+assert status == 302 and headers.get("Location", "").endswith("/dashboard")
+
+go_target = "http://localhost:8183/collect?case=compose-go"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8191/go/http-redirect?" + urlencode({"next": go_target})
+)
+assert status == 302 and headers.get("Location") == go_target
+status, _, _ = fetch(
+    "http://127.0.0.1:8191/go/http-redirect-safe?" + urlencode({"next": go_target})
+)
+assert status == 400
+
+php_target = "http://localhost:8183/collect?case=compose-php"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8192/php/header-location?" + urlencode({"url": php_target})
+)
+assert status == 302 and headers.get("Location") == php_target
+status, _, _ = fetch(
+    "http://127.0.0.1:8192/php/header-location?" + urlencode({"url": "https://evil.example/collect"})
+)
+assert status == 400
+
+saml_target = "http://localhost:8183/collect?case=compose-saml"
+status, headers, _ = fetch(
+    "http://127.0.0.1:8193/saml/acs-relaystate-open?"
+    + urlencode({"RelayState": saml_target})
+)
+assert status == 302 and headers.get("Location") == saml_target
+status, _, _ = fetch(
+    "http://127.0.0.1:8193/saml/acs-relaystate-safe?"
+    + urlencode({"RelayState": saml_target})
+)
+assert status == 400
+status, _, _ = fetch(
+    "http://127.0.0.1:8193/saml/idp/sso?"
+    + urlencode({"destination": "https://evil.example/collect"})
+)
+assert status == 400
+
+print("Compose smoke checks passed: learner page and vulnerable/secure Python, Node, Java, ASP.NET Core, Spring, nginx, Apache, Go, PHP and SAML fixtures.")
 PY
 
 # Verify the full stack can recover cleanly after a container restart.
