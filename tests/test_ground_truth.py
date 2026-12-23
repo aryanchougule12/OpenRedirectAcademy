@@ -974,7 +974,7 @@ async def test_learning_path_control_targets_are_live_and_safe(
 def test_public_learning_challenges_do_not_import_or_expose_ground_truth_labels():
     from redirect_academy.learning import CHALLENGES
 
-    assert len(CHALLENGES) == 19
+    assert len(CHALLENGES) == 20
     assert len({item.challenge_id for item in CHALLENGES}) == len(CHALLENGES)
     assert {item.level for item in CHALLENGES} == {0, 1, 2, 3, 4, 5, 6}
     assert all(len(item.hints) == 3 for item in CHALLENGES)
