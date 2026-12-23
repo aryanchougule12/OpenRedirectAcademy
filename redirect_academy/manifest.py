@@ -27,7 +27,10 @@ class Case:
     expected: Expected
     level: int
     note: str
-    origin: Literal["portal", "idp", "node", "java", "aspnet", "spring"] = "portal"
+    origin: Literal[
+        "portal", "idp", "node", "java", "aspnet", "spring",
+        "nginx", "apache", "go", "php", "saml",
+    ] = "portal"
 
     @property
     def difficulty(self) -> Difficulty:
@@ -325,6 +328,10 @@ def as_dicts() -> list[dict[str, object]]:
                     "java21" if case.origin == "java" else
                     "dotnet10" if case.origin == "aspnet" else
                     "springboot4.2" if case.origin == "spring" else
+                    "nginx1.24" if case.origin == "nginx" else
+                    "apache2.4" if case.origin == "apache" else
+                    "go1.27" if case.origin == "go" else
+                    "php8.3" if case.origin == "php" else
                     "python"
                 ),
                 "browser_required": browser_required,
