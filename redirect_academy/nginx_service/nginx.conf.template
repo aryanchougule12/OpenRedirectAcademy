@@ -1,0 +1,99 @@
+# Intentionally vulnerable nginx 1.24 reverse-proxy fixture for the Academy.
+#
+# Rendered by launcher.render_config(); the __TOKENS__ are replaced with absolute
+# paths and ports before nginx is launched with `nginx -p <prefix> -c <conf>`.
+# The instance binds loopback only; every vulnerable route produces a redirect to
+# an external/attacker destination, every secure counterpart stays same-origin.
+
+worker_processes 1;
+daemon off;
+pid __PREFIX__/nginx.pid;
+error_log __PREFIX__/error.log warn;
+
+events {
+    worker_connections 64;
+}
+
+http {
+    access_log off;
+    client_body_temp_path __PREFIX__/client_body_temp;
+    proxy_temp_path __PREFIX__/proxy_temp;
+    fastcgi_temp_path __PREFIX__/fastcgi_temp;
+    uwsgi_temp_path __PREFIX__/uwsgi_temp;
+    scgi_temp_path __PREFIX__/scgi_temp;
+    default_type text/plain;
+
+    # Secure allowlists for the return/rewrite controls: only a single-rooted
+    # same-origin path is echoed back; every other value (absolute URLs,
+    # protocol-relative "//host" forms, etc.) collapses to a fixed local route.
+    map $arg_url $nginx_return_dest {
+        default /dashboard;
+        "~^/[A-Za-z0-9][A-Za-z0-9/_.-]*$" $arg_url;
+    }
+    map $arg_dest $nginx_rewrite_dest {
+        default /dashboard;
+        "~^/[A-Za-z0-9][A-Za-z0-9/_.-]*$" $arg_dest;
+    }
+
+    server {
+        listen __LISTEN_ADDR__:__PORT__;
+        server_name _;
+
+        location = /health {
+            return 200 "ok\n";
+        }
+
+        # --- A. return directive reflecting a query argument -----------------
+        # Vulnerable: the url query parameter is written straight into Location,
+        # so an absolute URL redirects off-site.
+        location = /nginx/redirect/arg {
+            return 302 $arg_url;
+        }
+        # Secure: the map allowlist passes through only same-origin paths.
+        location = /nginx/redirect/arg-safe {
+            return 302 $nginx_return_dest;
+        }
+
+        # --- B. rewrite ... redirect using user input ------------------------
+        # Vulnerable: the dest query parameter becomes the rewrite target, so an
+        # absolute URL produces an external 302 (the trailing "?" drops the
+        # inherited query string from the Location).
+        location = /nginx/rewrite {
+            rewrite ^ $arg_dest? redirect;
+        }
+        # Secure: the rewrite target is drawn from the validated allowlist map.
+        location = /nginx/rewrite-safe {
+            return 302 $nginx_rewrite_dest;
+        }
+
+        # --- C. reverse proxy that trusts a forwarded authority header -------
+        # Vulnerable: the client X-Forwarded-Host is forwarded to the portal
+        # backend, which builds an absolute Location from it.
+        location = /nginx/proxy/forwarded-host {
+            proxy_set_header X-Forwarded-Host $http_x_forwarded_host;
+            proxy_set_header X-Forwarded-Proto http;
+            proxy_pass http://__PORTAL_HOST__:__PORTAL_PORT__/redirect/header;
+        }
+        # Secure: the upstream Host is pinned and X-Forwarded-* are stripped, so
+        # the backend never sees a client-controlled authority header.
+        location = /nginx/proxy/forwarded-host-safe {
+            proxy_set_header Host $proxy_host;
+            proxy_set_header X-Forwarded-Host "";
+            proxy_set_header X-Forwarded-Proto "";
+            proxy_pass http://__PORTAL_HOST__:__PORTAL_PORT__/redirect/header-safe;
+        }
+
+        # --- D. canonical redirect that trusts the client Host header --------
+        # Vulnerable: Location is built from $host (the client Host header), the
+        # classic `return 30x $scheme://$host...` canonical-redirect mistake, so
+        # Host: evil.example yields Location: http://evil.example/...
+        location = /nginx/canonical {
+            return 302 $scheme://$host$uri;
+        }
+        # Secure: the authority is pinned to the fixed service origin; the client
+        # Host header can no longer steer the redirect off-site.
+        location = /nginx/canonical-safe {
+            return 302 http://localhost:__PORT__$uri;
+        }
+    }
+}
