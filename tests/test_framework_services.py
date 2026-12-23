@@ -131,4 +131,4 @@ def test_spring_network_path_bypass_and_secure_relative_control(live_services, s
         timeout=3,
     )
     assert benign.status_code == 302
-    assert benign.headers["location"] == "/dashboard"
+    assert benign.headers["location"] == f"{SPRING}/dashboard"
