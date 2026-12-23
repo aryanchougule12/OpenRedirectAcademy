@@ -137,7 +137,7 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `safe-status-fixed` | safe | portal/python | query·fixed-status |  |  | — (is a control) | live-sweep: 302 → /dashboard |
 | `safe-validation-strict` | safe | portal/python | query·exact-origin-or-relative |  |  | — (is a control) | live-sweep: 400 (no off-site Location) |
 | `safe-window-open` | safe | portal/python | window-open·validated-relative |  |  | — (is a control) | live-sweep: 200 (no off-site Location) |
-| `auth-login` | vuln | portal/python | form·location |  |  | `safe-auth-login` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `auth-login` | vuln | portal/python | form·location |  |  | `safe-auth-login` | live (crafted payload): 303 → http://evil.academy.example/collect |
 | `auth-logout` | vuln | portal/python | query·location |  |  | `safe-auth-logout` | live-sweep: 302 → https://evil.academy.example/collect |
 | `chain-three-hop` | vuln | portal/python | query·chain |  |  | `safe-chain` | live (crafted payload): 302 → /chain/hop-one?next=http%3A%2F%2Flocalhost%3A8183%2Fcollect%3Fcase%3Drelaystate |
 | `dom-fragment` | vuln | portal/python | fragment-to-dom·javascript | Y |  | `safe-dom-fragment` | browser-navigation (local Chromium run + CI browser job) |
@@ -151,8 +151,8 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `dom-window-open` | vuln | portal/python | window-open·javascript | Y |  | `safe-window-open` | browser-navigation (local Chromium run + CI browser job) |
 | `method-delete` | vuln | portal/python | query·location |  |  | `safe-method-delete` | live-sweep: 303 → https://evil.academy.example/collect |
 | `method-head` | vuln | portal/python | query·location |  |  | `safe-method-head` | live-sweep: 302 → https://evil.academy.example/collect |
-| `method-patch-json` | vuln | portal/python | json·location |  |  | `safe-method-patch-json` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `method-put-json` | vuln | portal/python | json·location |  |  | `safe-method-put-json` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `method-patch-json` | vuln | portal/python | json·location |  |  | `safe-method-patch-json` | live (crafted payload): 308 → http://evil.academy.example/collect |
+| `method-put-json` | vuln | portal/python | json·location |  |  | `safe-method-put-json` | live (crafted payload): 307 → http://evil.academy.example/collect |
 | `param-callback` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
 | `param-destination` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
 | `param-goto` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
@@ -168,20 +168,20 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `srv-307` | vuln | portal/python | query·location |  |  | `safe-status-fixed` | live-sweep: 307 → https://evil.academy.example/collect |
 | `srv-308` | vuln | portal/python | query·location |  |  | `safe-status-fixed` | live-sweep: 308 → https://evil.academy.example/collect |
 | `srv-array` | vuln | portal/python | array-query·location |  |  | `safe-array` | live-sweep: 302 → https://evil.academy.example/collect |
-| `srv-cookie` | vuln | portal/python | cookie: redirect_to·location |  |  | `safe-cookie` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `srv-forwarded` | vuln | portal/python | Forwarded·location |  |  | `safe-forwarded` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `srv-header` | vuln | portal/python | X-Forwarded-Host·location |  |  | `safe-header` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `srv-host` | vuln | portal/python | Host·location |  |  | `safe-host` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `srv-cookie` | vuln | portal/python | cookie: redirect_to·location |  |  | `safe-cookie` | live (crafted payload): 302 → http://evil.academy.example/collect |
+| `srv-forwarded` | vuln | portal/python | Forwarded·location |  |  | `safe-forwarded` | live (crafted payload): 302 → http://evil.academy.example/collect |
+| `srv-header` | vuln | portal/python | X-Forwarded-Host·location |  |  | `safe-header` | live (crafted payload): 302 → http://evil.academy.example/collect |
+| `srv-host` | vuln | portal/python | Host·location |  |  | `safe-host` | live (crafted payload): 302 → http://evil.academy.example/collect |
 | `srv-hpp` | vuln | portal/python | duplicate-query·location |  |  | `safe-hpp` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `srv-meta` | vuln | portal/python | query·meta |  |  | `safe-meta` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `srv-meta` | vuln | portal/python | query·meta |  |  | `safe-meta` | live (crafted payload): 200 → meta/body:<!doctype html><html><head><meta http-equiv="refresh" content="0;url=http://evil |
 | `srv-next` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
-| `srv-original-url` | vuln | portal/python | X-Original-URL·location |  |  | `safe-original-url` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `srv-original-url` | vuln | portal/python | X-Original-URL·location |  |  | `safe-original-url` | live (crafted payload): 302 → http://evil.academy.example/collect |
 | `srv-path` | vuln | portal/python | path·location |  |  | `safe-path` | live-sweep: 302 → https://evil.academy.example/collect |
-| `srv-post-form` | vuln | portal/python | form·location |  |  | `safe-post-form` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `srv-post-json` | vuln | portal/python | json·location |  |  | `safe-post-json` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `srv-post-form` | vuln | portal/python | form·location |  |  | `safe-post-form` | live (crafted payload): 303 → http://evil.academy.example/collect |
+| `srv-post-json` | vuln | portal/python | json·location |  |  | `safe-post-json` | live (crafted payload): 302 → http://evil.academy.example/collect |
 | `srv-raw` | vuln | portal/python | query·location |  |  | `safe-allowlist` | live-sweep: 302 → https://evil.academy.example/collect |
-| `srv-referer` | vuln | portal/python | Referer·location |  |  | `safe-referer` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `srv-refresh` | vuln | portal/python | query·refresh |  |  | `safe-refresh` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `srv-referer` | vuln | portal/python | Referer·location |  |  | `safe-referer` | live (crafted payload): 302 → http://evil.academy.example/collect |
+| `srv-refresh` | vuln | portal/python | query·refresh |  |  | `safe-refresh` | live (crafted payload): 200 → 0; url=http://evil.academy.example/collect |
 | `weak-control-strip` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=control |
 | `weak-decode` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=decode |
 | `weak-host-suffix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://evil.localhost:8183/collect?case=suffix |
@@ -207,9 +207,9 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 
 - live generic sweep: **64**
 - runtime live test: **48**
-- live crafted-payload (captured here): **19**
-- crafted-payload → committed test: **17**
+- live crafted-payload (captured here): **32**
 - browser-navigation: **9**
+- crafted-payload → committed test: **4**
 - CI-only (.NET): **4**
 
 ## Limitations
