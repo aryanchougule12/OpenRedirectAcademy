@@ -25,6 +25,8 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 
+from runtime_support import skip_or_fail_missing_runtime
+
 from redirect_academy.config import NGINX_PORT, PORTAL_PORT
 from redirect_academy.manifest import Case
 from redirect_academy.nginx_service.launcher import TEMPLATE_PATH, nginx_binary, render_config
@@ -70,7 +72,7 @@ def portal_backend():
         time.sleep(0.2)
     if not _portal_ready():
         process.terminate()
-        pytest.skip("Could not start the Python portal backend on loopback for nginx proxy tests")
+        skip_or_fail_missing_runtime("Could not start the Python portal backend on loopback for nginx proxy tests")
     yield
     process.terminate()
     try:
@@ -84,7 +86,7 @@ def nginx_service(portal_backend):
     """Render the config and run a private nginx instance on 127.0.0.1:8189."""
     binary = nginx_binary()
     if not Path(binary).exists() and shutil.which(binary) is None:
-        pytest.skip(f"nginx binary not found ({binary}); install nginx 1.24 to run these tests")
+        skip_or_fail_missing_runtime(f"nginx binary not found ({binary}); install nginx 1.24 to run these tests")
 
     prefix = Path(tempfile.mkdtemp(prefix="academy-nginx-"))
     conf = render_config(

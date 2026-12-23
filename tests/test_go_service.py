@@ -21,6 +21,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from runtime_support import skip_or_fail_missing_runtime
+
 PROJECT = Path(__file__).resolve().parents[1]
 GO_SERVICE_DIR = PROJECT / "redirect_academy" / "go_service"
 GO_BIND = "127.0.0.1"
@@ -43,7 +45,7 @@ def go_service():
 
     go = shutil.which("go")
     if go is None:
-        pytest.skip("Go 1.27 or newer is required for the Go URL parser exercises")
+        skip_or_fail_missing_runtime("Go 1.27 or newer is required for the Go URL parser exercises")
 
     env = os.environ.copy()
     # Standard-library-only module: build fully offline and never fetch a

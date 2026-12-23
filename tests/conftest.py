@@ -12,6 +12,8 @@ import httpx
 import pytest
 import pytest_asyncio
 
+from runtime_support import skip_or_fail_missing_runtime
+
 from redirect_academy.attacker import app as attacker_app
 from redirect_academy.idp import app as idp_app
 from redirect_academy.internal import app as internal_app
@@ -80,7 +82,7 @@ def live_services():
             time.sleep(0.2)
         if not all_ready():
             process.terminate()
-            pytest.skip("Could not start the local multi-service lab on ports 8181–8184")
+            skip_or_fail_missing_runtime("Could not start the local multi-service lab on ports 8181–8184")
     yield
     if process is not None:
         process.terminate()
@@ -102,7 +104,7 @@ def node_service(live_services):
 
     node = shutil.which("node")
     if node is None:
-        pytest.skip("Node.js 22 or newer is required for Node URL parser exercises")
+        skip_or_fail_missing_runtime("Node.js 22 or newer is required for Node URL parser exercises")
 
     env = os.environ.copy()
     env.update(
@@ -159,7 +161,7 @@ def java_service(live_services):
     javac = shutil.which("javac")
     java = shutil.which("java")
     if javac is None or java is None:
-        pytest.skip("JDK 21 or newer is required for Java URI parser exercises")
+        skip_or_fail_missing_runtime("JDK 21 or newer is required for Java URI parser exercises")
 
     source = PROJECT / "redirect_academy" / "java_service" / "RedirectParserServer.java"
     with tempfile.TemporaryDirectory(prefix="academy-java-") as build_dir:
@@ -225,7 +227,7 @@ def aspnet_service(live_services):
 
     dotnet = shutil.which("dotnet")
     if dotnet is None:
-        pytest.skip(".NET 10 SDK is required for ASP.NET Core redirect exercises")
+        skip_or_fail_missing_runtime(".NET 10 SDK is required for ASP.NET Core redirect exercises")
 
     project = PROJECT / "redirect_academy" / "aspnet_service" / "Academy.AspNet.csproj"
     env = os.environ.copy()
@@ -294,7 +296,7 @@ def spring_service(live_services):
     maven = shutil.which("mvn")
     java = shutil.which("java")
     if maven is None or java is None:
-        pytest.skip("Maven and JDK 21 are required for Spring Boot redirect exercises")
+        skip_or_fail_missing_runtime("Maven and JDK 21 are required for Spring Boot redirect exercises")
 
     project_dir = PROJECT / "redirect_academy" / "spring_service"
     build_result = subprocess.run(

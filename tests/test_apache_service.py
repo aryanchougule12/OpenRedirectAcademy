@@ -22,6 +22,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from runtime_support import skip_or_fail_missing_runtime
+
 from redirect_academy.apache_service import (
     find_modules_dir,
     pick_mpm_module,
@@ -113,7 +115,7 @@ def portal_backend():
             time.sleep(0.2)
         if not ready():
             process.terminate()
-            pytest.skip("Could not start the Academy portal backend on ports 8181/8183")
+            skip_or_fail_missing_runtime("Could not start the Academy portal backend on ports 8181/8183")
     yield
     if process is not None:
         process.terminate()
@@ -128,14 +130,14 @@ def apache_server(portal_backend):
     """Render a config and run a dedicated apache2 instance on 127.0.0.1:8190."""
     binary = _apache_binary()
     if binary is None:
-        pytest.skip("Apache httpd 2.4 (apache2/httpd) is required for Apache redirect exercises")
+        skip_or_fail_missing_runtime("Apache httpd 2.4 (apache2/httpd) is required for Apache redirect exercises")
 
     modules_dir = find_modules_dir()
     if modules_dir is None:
-        pytest.skip("Could not locate the Apache loadable modules directory")
+        skip_or_fail_missing_runtime("Could not locate the Apache loadable modules directory")
     mpm = pick_mpm_module(modules_dir)
     if mpm is None:
-        pytest.skip("No Apache MPM module (event/worker/prefork) is available")
+        skip_or_fail_missing_runtime("No Apache MPM module (event/worker/prefork) is available")
 
     # A tempdir directly under the system temp root keeps every ancestor
     # world-traversable, which matters when Apache drops to an unprivileged user.
