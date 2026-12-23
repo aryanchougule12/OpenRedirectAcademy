@@ -167,7 +167,7 @@ def test_user_gesture_window_open_and_authentication_redirect_flows(live_service
         _wait_for_case("window-open")
 
         page = browser.new_page()
-        redirect_uri = f"http://localhost:8181@localhost:8183/collect?case=oauth-code-marker"
+        redirect_uri = "http://localhost:8181@localhost:8183/collect?case=oauth-code-marker"
         _goto(page, f"{IDP}/authorize?client_id=academy-client&mode=vulnerable&redirect_uri={quote(redirect_uri, safe='')}&state=training")
         page.wait_for_url(lambda url: url.startswith(ATTACKER + "/collect"), timeout=7000)
         _wait_for_case("oauth-code-marker")

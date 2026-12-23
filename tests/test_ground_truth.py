@@ -247,7 +247,7 @@ async def test_python_urllib_parse_authority_and_urljoin_cases(portal_client):
     assert vulnerable_host.headers["location"] == external
 
     # urljoin treats a //host/path reference as a replacement authority.
-    network_path = f"//localhost:8183/collect?case=python-urljoin-network-path"
+    network_path = "//localhost:8183/collect?case=python-urljoin-network-path"
     vulnerable_join = await portal_client.get(
         "/framework/python/urljoin", params={"next": network_path}, follow_redirects=False
     )
@@ -270,7 +270,7 @@ async def test_python_urllib_parse_authority_and_urljoin_cases(portal_client):
     )
     assert rejected_port.status_code == 400
 
-    userinfo_origin = f"http://user@localhost:8181/dashboard"
+    userinfo_origin = "http://user@localhost:8181/dashboard"
     rejected_userinfo = await portal_client.get(
         "/framework/python/authority-safe",
         params={"next": userinfo_origin},
