@@ -9,6 +9,7 @@ in-process ASGITransport checks cover the parsing/signing helpers directly.
 
 from __future__ import annotations
 
+import base64
 import os
 import subprocess
 import sys
@@ -93,7 +94,7 @@ def test_health_live(saml_service):
 
 def test_vulnerable_relaystate_redirects_to_attacker(saml_service):
     response = httpx.get(
-        f"{saml_service}/saml/acs",
+        f"{saml_service}/saml/acs-relaystate-open",
         params={"RelayState": f"{ATTACKER}/collect?case=saml-relaystate-open"},
         follow_redirects=False,
         timeout=3,
@@ -251,17 +252,30 @@ async def test_signed_response_roundtrip_in_process(saml_client):
     assert tampered.status_code == 403
 
 
-async def test_signed_destination_must_be_allowlisted(saml_client):
-    # A correctly signed message whose Destination is off-allowlist is rejected.
-    minted = (await saml_client.get(
-        "/saml/idp/sso", params={"destination": f"{ATTACKER}/collect", "relay_state": "bound"}
-    )).json()
+async def test_idp_signing_endpoint_refuses_off_allowlist_destination(saml_client):
+    # The synthetic IdP must not act as a signing oracle for attacker destinations.
     response = await saml_client.get(
-        "/saml/acs-signed",
-        params={
-            "SAMLResponse": minted["SAMLResponse"],
-            "RelayState": minted["RelayState"],
-            "Signature": minted["Signature"],
-        },
+        "/saml/idp/sso",
+        params={"destination": f"{ATTACKER}/collect", "relay_state": "bound"},
     )
     assert response.status_code == 400
+    assert response.json()["error"] == "Destination is not allowlisted"
+
+
+def test_saml_parser_rejects_dtd_and_internal_entities():
+    xml = (
+        b'<!DOCTYPE samlp:Response [<!ENTITY a "123"><!ENTITY b "&a;&a;&a;&a;">]>'
+        b'<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
+        b'<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/>'
+        b'</samlp:Status>&b;</samlp:Response>'
+    )
+    encoded = base64.b64encode(xml).decode("ascii")
+    assert messages.parse_saml_response(encoded) is None
+
+
+async def test_signed_endpoint_rejects_non_ascii_signature(saml_client):
+    response = await saml_client.get(
+        "/saml/acs-signed",
+        params={"SAMLResponse": "not-base64", "RelayState": "x", "Signature": "é" * 64},
+    )
+    assert response.status_code == 403

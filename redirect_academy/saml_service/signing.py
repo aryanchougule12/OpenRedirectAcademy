@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 
 # Synthetic lab secret only. In real SAML the IdP signs with a private key and
 # the SP verifies with the matching public certificate; no shared secret exists.
@@ -37,7 +38,9 @@ def sign(saml_response_b64: str, relay_state: str) -> str:
 
 def verify(saml_response_b64: str, relay_state: str, signature: str) -> bool:
     """Constant-time verification of a signature produced by :func:`sign`."""
-    if not signature:
+    # compare_digest on str operands accepts ASCII only; reject malformed
+    # signatures explicitly so untrusted Unicode input fails closed with False.
+    if not isinstance(signature, str) or re.fullmatch(r"[0-9a-f]{64}", signature) is None:
         return False
     expected = sign(saml_response_b64, relay_state)
     return hmac.compare_digest(expected, signature)

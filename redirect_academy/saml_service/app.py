@@ -6,10 +6,10 @@ models three SAML Web-Browser-SSO weaknesses and their secure counterparts:
 1. **RelayState open redirect** -- the ACS redirects to a browser-supplied
    RelayState. Vulnerable: redirects to the raw value. Secure: RelayState must
    be a server-issued opaque token that maps to an allowlisted local path.
-2. **Message signing** -- the redirect target lives inside the base64
-   SAMLResponse (its ``Destination``). Vulnerable: trusts the unsigned,
-   forgeable XML. Secure: verifies an HMAC-SHA256 signature (a documented
-   XML-DSig stand-in) and only then trusts the (allowlisted) Destination.
+2. **Message integrity and destination policy** -- the synthetic HMAC is an
+   integrity teaching aid, not XML-DSig or authentication. The secure endpoint
+   also enforces the allowlisted Destination; that allowlist is the
+   redirect-safety boundary.
 3. **Request-state binding (InResponseTo)** -- Vulnerable: accepts an
    unsolicited response and honors its RelayState (forced redirect). Secure:
    requires ``InResponseTo`` to match a single-use outstanding AuthnRequest.
@@ -83,6 +83,10 @@ async def idp_sso(request: Request):
         for IdP-initiated (unsolicited) responses.
     """
     destination = request.query_params.get("destination", "/dashboard")
+    if not relaystate.is_allowlisted(destination):
+        return JSONResponse(
+            {"error": "Destination is not allowlisted"}, status_code=400
+        )
     relay_state = request.query_params.get("relay_state", "")
     in_response_to = request.query_params.get("in_response_to") or None
     saml_response = messages.build_saml_response(
@@ -99,7 +103,7 @@ async def idp_sso(request: Request):
 # ---------------------------------------------------------------------------
 # Case 1 -- RelayState open redirect
 # ---------------------------------------------------------------------------
-@app.get("/saml/acs")
+@app.get("/saml/acs-relaystate-open")
 async def acs_relaystate_vulnerable(request: Request):
     """VULNERABLE: redirect to the raw browser-supplied RelayState."""
     relay_state = request.query_params.get("RelayState", "")

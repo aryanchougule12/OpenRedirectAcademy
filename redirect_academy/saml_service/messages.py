@@ -13,6 +13,7 @@ documented XML-DSig stand-in.
 from __future__ import annotations
 
 import base64
+import re
 from dataclasses import dataclass
 from xml.etree.ElementTree import Element, ParseError, fromstring  # noqa: S405 - synthetic lab XML
 from xml.sax.saxutils import quoteattr
@@ -69,8 +70,13 @@ def parse_saml_response(saml_response_b64: str) -> ParsedResponse | None:
         raw = base64.b64decode(saml_response_b64, validate=True)
     except (ValueError, TypeError):
         return None
+    # Bound input size and reject DTD/entity declarations before ElementTree
+    # parses untrusted XML; internal entity expansion can otherwise consume
+    # disproportionate CPU/memory even without external entity access.
+    if len(raw) > 64 * 1024 or re.search(rb"<!\s*(?:DOCTYPE|ENTITY)\b", raw, re.IGNORECASE):
+        return None
     try:
-        root: Element = fromstring(raw)  # noqa: S314 - synthetic, bounded lab XML
+        root: Element = fromstring(raw)  # noqa: S314 - DTD/entity declarations rejected above
     except ParseError:
         return None
 
