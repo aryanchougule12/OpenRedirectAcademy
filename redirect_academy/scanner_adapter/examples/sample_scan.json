@@ -1,0 +1,152 @@
+{
+  "scanner": {
+    "name": "GenericRedirectScanner",
+    "version": "1.4.0"
+  },
+  "run_id": "sample-http-001",
+  "profile": "http-only",
+  "findings": [
+    {
+      "id": "F-001",
+      "url": "http://localhost:8181/redirect/raw?url=http://localhost:8183/collect",
+      "method": "GET",
+      "parameter": "url",
+      "injection_point": "query",
+      "kind": "open-redirect",
+      "confidence": "confirmed",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8181/redirect/raw?url=http://localhost:8183/collect",
+        "headers": {"User-Agent": "generic-scanner/1.4.0"}
+      },
+      "response": {
+        "status": 302,
+        "headers": {"Location": "http://localhost:8183/collect"}
+      },
+      "redirect_chain": [
+        {"url": "http://localhost:8181/redirect/raw?url=http://localhost:8183/collect", "status": 302, "location": "http://localhost:8183/collect"}
+      ],
+      "evidence": "unvalidated Location reflects attacker origin"
+    },
+    {
+      "id": "F-002",
+      "url": "http://localhost:8181/redirect/next?next=http://localhost:8183/collect",
+      "method": "GET",
+      "parameter": "next",
+      "injection_point": "query",
+      "kind": "open-redirect",
+      "confidence": "confirmed",
+      "response": {
+        "status": 302,
+        "headers": {"Location": "http://localhost:8183/collect"}
+      }
+    },
+    {
+      "id": "F-003",
+      "url": "http://localhost:8181/auth/login",
+      "method": "POST",
+      "parameter": "return_to",
+      "injection_point": "form",
+      "kind": "open-redirect",
+      "confirmed": true,
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8181/auth/login",
+        "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+        "body": "username=demo&password=demo&return_to=http://localhost:8183/collect"
+      },
+      "response": {
+        "status": 303,
+        "headers": {"Location": "http://localhost:8183/collect"}
+      }
+    },
+    {
+      "id": "F-004",
+      "url": "http://localhost:8181/redirect/header",
+      "method": "GET",
+      "parameter": "X-Forwarded-Host",
+      "injection_point": "header",
+      "kind": "host-header-redirect",
+      "confidence": "confirmed",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8181/redirect/header",
+        "headers": {"X-Forwarded-Host": "localhost:8183"}
+      },
+      "response": {
+        "status": 302,
+        "headers": {"Location": "http://localhost:8183/"}
+      }
+    },
+    {
+      "id": "F-005",
+      "url": "http://localhost:8181/account/continue?url=http://localhost.localhost:8183/collect",
+      "method": "GET",
+      "parameter": "url",
+      "injection_point": "query",
+      "kind": "weak-prefix-bypass",
+      "confidence": "confirmed",
+      "response": {
+        "status": 302,
+        "headers": {"Location": "http://localhost.localhost:8183/collect"}
+      }
+    },
+    {
+      "id": "F-006",
+      "url": "http://localhost:8181/navigation/approved?url=http://localhost:8183/collect",
+      "method": "GET",
+      "parameter": "url",
+      "injection_point": "query",
+      "kind": "open-redirect",
+      "confidence": "confirmed",
+      "response": {
+        "status": 400,
+        "headers": {}
+      },
+      "evidence": "scanner flagged a safe allowlist control as exploitable (false positive)"
+    },
+    {
+      "id": "F-007",
+      "url": "http://localhost:8181/redirect/status/301?url=http://localhost:8183/collect",
+      "method": "GET",
+      "parameter": "url",
+      "injection_point": "query",
+      "kind": "open-redirect",
+      "confidence": "candidate",
+      "response": {
+        "status": 301,
+        "headers": {"Location": "http://localhost:8183/collect"}
+      },
+      "evidence": "301 observed but target not confirmed cross-origin by scanner"
+    },
+    {
+      "id": "F-008",
+      "url": "http://localhost:8181/legacy/redirect?dest=http://localhost:8183/collect",
+      "method": "GET",
+      "parameter": "dest",
+      "injection_point": "query",
+      "kind": "open-redirect",
+      "confidence": "confirmed",
+      "response": {
+        "status": 302,
+        "headers": {"Location": "http://localhost:8183/collect"}
+      },
+      "evidence": "route not present in the Academy manifest (scanner noise)"
+    },
+    {
+      "id": "F-009",
+      "url": "http://localhost:8181/client/query?url=http://localhost:8183/collect",
+      "method": "GET",
+      "parameter": "url",
+      "injection_point": "dom",
+      "kind": "dom-redirect",
+      "confidence": "candidate",
+      "browser_evidence": {
+        "navigated": true,
+        "sink": "location.href",
+        "final_url": "http://localhost:8183/collect"
+      },
+      "evidence": "DOM sink observed in a dynamic-analysis probe"
+    }
+  ]
+}
