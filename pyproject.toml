@@ -51,4 +51,9 @@ redirect_academy = [
   "spring_service/pom.xml", "spring_service/Dockerfile",
   "spring_service/src/main/java/academy/spring/*.java",
   "spring_service/src/main/resources/*.properties",
+  "nginx_service/*.template", "nginx_service/*.sh", "nginx_service/Dockerfile",
+  "apache_service/Dockerfile",
+  "go_service/*.go", "go_service/go.mod", "go_service/Dockerfile",
+  "php_service/*.php", "php_service/Dockerfile",
+  "saml_service/Dockerfile",
 ]

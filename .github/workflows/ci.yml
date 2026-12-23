@@ -53,6 +53,28 @@ jobs:
         run: pytest -q -m "not browser"
       - name: Build distributable wheel
         run: python -m pip wheel --no-deps --wheel-dir dist .
+      - name: Verify wheel contains deployable runtime fixtures
+        run: |
+          python -m venv /tmp/academy-wheel-check
+          /tmp/academy-wheel-check/bin/python -m pip install --no-deps dist/*.whl
+          cd /tmp
+          /tmp/academy-wheel-check/bin/python - <<'PY'
+          from importlib import resources
+
+          required = {
+              "nginx_service": ("nginx.conf.template", "entrypoint.sh", "Dockerfile"),
+              "apache_service": ("Dockerfile",),
+              "go_service": ("go.mod", "main.go", "Dockerfile"),
+              "php_service": ("router.php", "Dockerfile"),
+              "saml_service": ("Dockerfile",),
+          }
+          for package, filenames in required.items():
+              root = resources.files(f"redirect_academy.{package}")
+              for filename in filenames:
+                  path = root.joinpath(filename)
+                  assert path.is_file(), f"wheel is missing {package}/{filename}"
+          print("Wheel runtime assets verified.")
+          PY
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,7 @@
+include README.md
+include pyproject.toml
+recursive-include redirect_academy/nginx_service *.template *.sh Dockerfile
+recursive-include redirect_academy/apache_service Dockerfile
+recursive-include redirect_academy/go_service *.go go.mod Dockerfile
+recursive-include redirect_academy/php_service *.php Dockerfile
+recursive-include redirect_academy/saml_service Dockerfile
