@@ -11,3 +11,4 @@ benchmark/results/
 build/
 *.egg-info/
 target/
+dist/

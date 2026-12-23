@@ -4,7 +4,7 @@
 # daemon is available here. The pytest suite does not need Docker; it runs its
 # own nginx instance directly (see tests/test_nginx_service.py). Build/run of
 # this image should be validated during CI/compose integration.
-FROM nginx:1.24
+FROM nginx:1.24@sha256:f6daac2445b0ce70e64d77442ccf62839f3f1b4c24bf6746a857eff014e798c8
 
 # Replace the stock config with our rendered-at-start template.
 RUN rm -f /etc/nginx/conf.d/default.conf
