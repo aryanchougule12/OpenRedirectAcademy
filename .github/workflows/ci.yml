@@ -29,6 +29,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: redirect_academy/go_service/go.mod
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+      - name: Install reverse-proxy runtimes (nginx, apache)
+        run: sudo apt-get update && sudo apt-get install -y nginx apache2
       - name: Build ASP.NET Core fixture
         run: dotnet build redirect_academy/aspnet_service/Academy.AspNet.csproj --configuration Release
       - name: Verify Maven toolchain
@@ -73,7 +81,7 @@ jobs:
       - name: Install Chromium
         run: playwright install --with-deps chromium
       - name: Real-browser regressions
-        run: pytest -q -m browser tests/test_browser_live.py
+        run: pytest -q -m browser
 
   compose-integration:
     runs-on: ubuntu-latest
