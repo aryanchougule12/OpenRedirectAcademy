@@ -9,9 +9,10 @@ var port = int.TryParse(Environment.GetEnvironmentVariable("ASPNET_PORT"), out v
 // ASP.NET image does not need curl, wget, Bash, or other shell utilities.
 if (Array.Exists(args, argument => argument == "--healthcheck"))
 {
-    return await CheckHealthAsync(port);
+    Environment.ExitCode = await CheckHealthAsync(port);
 }
-
+else
+{
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 var appOrigin = Environment.GetEnvironmentVariable("ASPNET_ORIGIN")
@@ -115,6 +116,7 @@ app.MapGet("/framework/aspnet/relative-safe", (HttpRequest request) =>
 });
 
 app.Run();
+}
 
 static bool IsExactOrigin(Uri candidate, Uri expected) =>
     candidate.IsAbsoluteUri
