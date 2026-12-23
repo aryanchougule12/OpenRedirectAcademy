@@ -17,30 +17,31 @@
 
 ## Safety and protocol scope
 
-All service examples and redirect outcomes are constrained to local Academy services. Compose host ports bind to loopback. OAuth uses a non-exchangeable synthetic code marker. The OIDC exercise tests only `post_logout_redirect_uri` validation using a non-JWT marker; it does not authenticate users or implement a full logout lifecycle. The SAML-style exercise covers RelayState redirect handling only; it does not implement XML signatures, assertion validation or request-state binding.
+All Compose-published host ports bind to loopback. The PHP parser fixtures retain intentionally weak validation decisions but have a final lab-only sink rail, so they cannot issue arbitrary external redirects. OAuth uses non-exchangeable synthetic code markers. The OIDC exercise tests `post_logout_redirect_uri` validation with a non-JWT marker; it does not authenticate users or implement a full logout lifecycle. The SAML service uses a fixed synthetic HMAC-SHA256 teaching mechanism, not XML-DSig, asymmetric IdP signatures, assertion validation or production authentication. The SAML IdP now refuses to mint signed markers for destinations outside its local-path allowlist. These services are intentionally non-production training fixtures.
 
 ## Verification
 
 The GitHub Actions workflow runs four jobs on every push to the integration branch:
-- **Python 3.11 and 3.12** — Ruff, the full unit/ground-truth suite (`pytest -m "not browser"`), wheel builds and artifact uploads. This job installs the Node, Java, .NET, Go and PHP toolchains and the nginx/Apache packages, so the expansion runtimes' tests execute here rather than skip.
-- **Real-browser integration** — Chromium regressions (`pytest -m browser`), including the new learner-platform browser test.
+- **Python 3.11 and 3.12** — Ruff, the complete non-browser unit/ground-truth suite, all runtime-backed fixtures, wheel builds, wheel-content verification and artifact uploads. CI installs Node, Java, .NET, Go, PHP, nginx and Apache. The test helper skips unavailable optional runtimes locally but fails the job if a required runtime is missing in CI.
+- **Real-browser integration** — Chromium regressions (`pytest -m browser`), including the learner-platform browser test. Missing Chromium is a failure in CI, not a silent skip.
 - **.NET 10 / Spring Boot** — ASP.NET Core and Spring Boot build checks.
-- **Docker Compose integration** — `scripts/compose_smoke.sh`: HTTP health endpoints, loopback-only host bindings, method-specific vulnerable/safe smoke requests, the leak-proof learner-page check (now derived from `redirect_academy.learning.CHALLENGES`), and restart recovery.
+- **Docker Compose integration** — health checks, loopback-only host bindings, vulnerable/safe smoke requests, the learner-page answer-key check derived from `redirect_academy.learning.CHALLENGES`, and restart recovery.
 
-### CI vs. Docker Compose coverage (important)
+### Containerized deployment coverage
 
-The new runtime fixtures — **nginx, Apache, Go, PHP, the OAuth2/OIDC server and the SAML RelayState service** — are exercised by the **Python test job in CI**, which installs the required toolchains and runs their `pytest` suites against real runtimes. They are therefore under continuous verification.
+The Compose project now runs **10 containers**: the Academy application, Node.js, Java, ASP.NET Core, Spring Boot, nginx, Apache, Go, PHP and the SAML RelayState service. The OAuth2/OIDC service is mounted within the Academy identity-provider container at `/oauth2`, so it does not need a separate container. Host ports **8181–8193** are published only on `127.0.0.1`. The Compose smoke job verifies **13 HTTP health endpoints**, the new services' vulnerable and secure routes, loopback bindings and restart recovery.
 
-The **Docker Compose integration job still brings up only the original five-container stack** (the academy container plus the Node, Java, ASP.NET Core and Spring Boot sidecars). It has **not** yet been extended to run the five new services as containers: the Docker Compose wiring for them is proposed per-service in each service's `INTEGRATION.md` and remains **unverified**, pending a Docker-capable environment (the SAML service additionally needs its Dockerfile authored). The OAuth2/OIDC server is served in-process by the academy container via the `/oauth2` mount, so it is reachable in the existing Compose stack without a separate container.
+The new nginx, Apache, Go and PHP fixtures are tested both against real runtimes in the Python CI jobs and as containers in Compose. The SAML fixture is likewise tested in the Python job and as its own container. A successful Compose job is the deployment-level validation; the Python job is the process-level runtime validation.
 
-The package remains version `0.4.0`; no new release tag has been created.
+The wheel build now includes the new runtime assets and CI inspects the built wheel archive to verify the NGINX template/entrypoint, Apache Dockerfile, Go source/module/Dockerfile, PHP router/Dockerfile and SAML Dockerfile are present. The package remains version `0.4.0`; no new release tag has been created.
 
 ## Remaining work
 
-1. Extend the Docker Compose integration to the five new services (nginx, Apache, Go, PHP, SAML). This requires authoring the SAML service Dockerfile and building/verifying all five containers in a Docker-capable environment, then adding them to `compose.yaml` and `scripts/compose_smoke.sh`. Their per-service Compose proposals live in each service's `INTEGRATION.md`. The runtimes themselves are already CI-verified by the Python test job (see Verification).
-2. Expand protocol realism only where explicitly scoped: a real OIDC session/logout lifecycle and signed SAML signatures / request-state binding are not implemented today (the SAML service documents its HMAC stand-in for XML-DSig).
-3. Broaden the scanner-import adapter's supported export formats as needed. The adapter maps third-party scanner findings to Academy case IDs and feeds the evaluator; it is not a scanner launcher.
-4. After expanded scope and release gates are reviewed, decide on a package version bump and release tag (currently `0.4.0`).
+1. Complete independent behavioral verification across the full 161-case catalogue. CI passing means the implemented regressions pass; it does not by itself prove every expected vulnerable/safe classification is correct. Record reproducible evidence for each case and its secure counterpart, and keep any unsupported browser/runtime cases out of the applicable denominator.
+2. Expand protocol realism only where explicitly scoped: a real OIDC session/logout lifecycle and production-grade SAML XML-DSig, asymmetric signing/certificate validation, assertion validation and request-state binding remain out of scope.
+3. Broaden the scanner-import adapter's supported third-party export formats as needed. The adapter maps imported findings to Academy case IDs and feeds the evaluator; it is not a scanner launcher.
+4. Review and pin supply-chain inputs where practical: GitHub Actions revisions, base image digests, OS package versions and runtime toolchain versions. The current workflow installs some toolchains/packages from floating upstream tags or package repositories.
+5. After the independent validation and release gates are complete, decide on a package version bump and release tag (currently `0.4.0`).
 
 ## Independence rule
 
