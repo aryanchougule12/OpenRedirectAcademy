@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """Live integration tests for the .NET and Spring redirect fixtures."""
 
 from __future__ import annotations
