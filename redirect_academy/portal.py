@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote, urlencode, urljoin, urlsplit
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import (\n    HTMLResponse,\n    JSONResponse,\n    PlainTextResponse,\n    RedirectResponse,\n    Response,\n)
 from fastapi.staticfiles import StaticFiles
 
 from .config import (

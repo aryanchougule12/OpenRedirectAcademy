@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -17,7 +17,7 @@ _MAX_EVENTS = 500
 
 def _record(request: Request) -> dict[str, Any]:
     event = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "method": request.method,
         "path": request.url.path,
         "query": dict(request.query_params),

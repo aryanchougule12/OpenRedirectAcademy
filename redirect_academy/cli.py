@@ -107,7 +107,7 @@ async def _serve(args: argparse.Namespace) -> None:
     print("\nOpen Redirect Academy is running. All default listeners are loopback-only.\n")
     for name, _application, port in specs:
         print(f"  {name:28} http://localhost:{port}")
-    print("\nOpen http://localhost:%d/ for the challenge inventory." % args.portal_port)
+    print(f"\nOpen http://localhost:{args.portal_port}/ for the challenge inventory.")
     print("Use Ctrl+C to stop all four services.\n")
     await asyncio.gather(*(server.serve() for server in servers))
 

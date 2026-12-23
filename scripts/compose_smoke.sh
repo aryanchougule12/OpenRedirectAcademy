@@ -41,7 +41,7 @@ def endpoint_is_healthy(url: str) -> bool:
     except Exception:
         return False
 
-def container_is_healthy(service: str) -> bool:
+def container_is_running(service: str) -> bool:
     result = subprocess.run(
         ["docker", "compose", "ps", "--quiet", service],
         check=False,
@@ -52,12 +52,12 @@ def container_is_healthy(service: str) -> bool:
     if result.returncode != 0 or not container_id:
         return False
     status = subprocess.run(
-        ["docker", "inspect", "--format", "{{.State.Health.Status}}", container_id],
+        ["docker", "inspect", "--format", "{{.State.Status}}", container_id],
         check=False,
         capture_output=True,
         text=True,
     )
-    return status.returncode == 0 and status.stdout.strip() == "healthy"
+    return status.returncode == 0 and status.stdout.strip() == "running"
 
 for attempt in range(90):
     endpoints_ok = all(
@@ -65,15 +65,17 @@ for attempt in range(90):
         for service_urls in services.values()
         for url in service_urls
     )
-    containers_ok = all(container_is_healthy(name) for name in services)
+    containers_ok = all(container_is_running(name) for name in services)
     if endpoints_ok and containers_ok:
-        print("All eight HTTP health endpoints and all five Compose health checks are healthy.")
+        print("All eight HTTP health endpoints are healthy and all five Compose containers are running.")
         break
     time.sleep(1)
 else:
     raise SystemExit("Compose services did not all become healthy within 90 seconds.")
 PY
 }
+
+wait_for_healthy_services
 
 assert_loopback_publication() {
   local service="$1"

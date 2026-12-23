@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 import pytest
@@ -11,7 +11,7 @@ import pytest
 pytestmark = pytest.mark.browser
 PORTAL = "http://127.0.0.1:8181"
 IDP = "http://127.0.0.1:8182"
-ATTACKER = "http://127.0.0.1:8183"
+ATTACKER = "http://localhost:8183"
 NODE = "http://localhost:8185"
 
 
@@ -30,7 +30,7 @@ def _launch_browser(playwright):
         if executable is not None and not Path(executable).exists():
             continue
         try:
-            kwargs = {"headless": True, "args": ["--no-sandbox"]}
+            kwargs = {"headless": True, "args": ["--no-sandbox", "--host-resolver-rules=MAP *.localhost 127.0.0.1,EXCLUDE localhost"]}
             if executable is not None:
                 kwargs["executable_path"] = executable
             return playwright.chromium.launch(**kwargs)
@@ -52,6 +52,23 @@ def _target(case: str) -> str:
     return quote(f"{ATTACKER}/collect?case={case}", safe="")
 
 
+def _is_local_sink_url(url: str, path: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+        return (
+            parsed.scheme == "http"
+            and parsed.port == 8183
+            and parsed.hostname in {"localhost", "127.0.0.1", "evil.localhost"}
+            and parsed.path == path
+        )
+    except ValueError:
+        return False
+
+
+def _wait_for_sink_url(page, path: str = "/collect", timeout: int = 7000) -> None:
+    page.wait_for_url(lambda url: _is_local_sink_url(url, path), timeout=timeout)
+
+
 def _reset_events() -> None:
     httpx.post(f"{ATTACKER}/events/reset", timeout=2)
 
@@ -68,7 +85,7 @@ def _wait_for_case(case: str, timeout: float = 7.0, min_hits: int = 1) -> dict:
 
 
 def _wait_for_attacker(page, case: str):
-    page.wait_for_url(lambda url: url.startswith(ATTACKER + "/collect"), timeout=7000)
+    _wait_for_sink_url(page, "/collect")
     event = _wait_for_case(case)
     assert event["path"] == "/collect"
 
@@ -142,13 +159,14 @@ def test_dom_sources_fragment_referrer_window_name_and_postmessage(live_services
         _goto(page, f"{PORTAL}/client/postmessage-parent?url={_target('postmessage-source')}")
         _wait_for_case("postmessage-source")
 
+        _reset_events()
         page = browser.new_page()
         _goto(page, f"{ATTACKER}/collect?case=referrer-source")
-        _goto(page, f"{PORTAL}/client/referrer?go=1")
-        page.wait_for_url(lambda url: url.startswith(ATTACKER), timeout=7000)
+        page.evaluate(f"window.location.href = {json.dumps(PORTAL + '/client/referrer?go=1')}")
+        _wait_for_sink_url(page, "/")
         events = _wait_for_event_count(2)
         assert events[0]["query"].get("case") == "referrer-source"
-        assert events[-1]["path"] in {"/", "/collect"}
+        assert events[-1]["path"] == "/"
         browser.close()
 
 
@@ -163,14 +181,13 @@ def test_user_gesture_window_open_and_authentication_redirect_flows(live_service
         with page.expect_popup() as popup_info:
             page.click("#go")
         popup = popup_info.value
-        popup.wait_for_url(lambda url: url.startswith(ATTACKER + "/collect"), timeout=7000)
+        _wait_for_sink_url(popup, "/collect")
         _wait_for_case("window-open")
 
         page = browser.new_page()
         redirect_uri = "http://localhost:8181@localhost:8183/collect?case=oauth-code-marker"
         _goto(page, f"{IDP}/authorize?client_id=academy-client&mode=vulnerable&redirect_uri={quote(redirect_uri, safe='')}&state=training")
-        page.wait_for_url(lambda url: url.startswith(ATTACKER + "/collect"), timeout=7000)
-        _wait_for_case("oauth-code-marker")
+        _wait_for_attacker(page, "oauth-code-marker")
 
         page = browser.new_page()
         oidc_logout_target = "http://localhost:8181@127.0.0.1:8183/collect?case=oidc-post-logout"
@@ -207,7 +224,7 @@ def test_fixed_external_destination_is_independent_of_user_input(live_services):
         browser = _launch_browser(p)
         page = browser.new_page()
         _goto(page, f"{PORTAL}/partners/logout?next={_target('should-not-appear')}")
-        page.wait_for_url(lambda url: url.startswith(ATTACKER + "/fixed-partner"), timeout=7000)
+        _wait_for_sink_url(page, "/fixed-partner")
         assert "should-not-appear" not in page.url
         events = httpx.get(f"{ATTACKER}/events.json", timeout=2).json()["events"]
         assert any(event["path"] == "/fixed-partner" for event in events)
@@ -228,8 +245,7 @@ def test_browser_url_normalization_for_backslash_unicode_and_numeric_hosts(live_
         page = browser.new_page()
         control_value = quote("http://local\thost:8181@localhost:8183/collect?case=control-strip", safe="")
         _goto(page, f"{PORTAL}/settings/continue?url={control_value}")
-        page.wait_for_url(lambda url: url.startswith("http://localhost:8183/collect"), timeout=7000)
-        _wait_for_case("control-strip")
+        _wait_for_attacker(page, "control-strip")
 
         page = browser.new_page()
         unicode_target = quote("http://evil。localhost:8183/collect?case=unicode-dot", safe="")
@@ -294,8 +310,7 @@ def test_node_legacy_parser_redirects_reach_only_local_sink(node_service):
         ):
             page = browser.new_page()
             _goto(page, f"{NODE}/framework/node/{route}?next={quote(value, safe='')}")
-            page.wait_for_url(lambda url: url.startswith("http://localhost:8183/collect"), timeout=7000)
-            _wait_for_case(case)
+            _wait_for_attacker(page, case)
             page.close()
 
         for route, value in (
@@ -337,8 +352,8 @@ def test_dom_query_source_and_same_origin_controls(live_services):
         assert page.url.startswith(PORTAL + "/client/hash-safe")
 
         page = browser.new_page()
-        _goto(page, f"{ATTACKER}/collect?case=safe-dom-referrer-seed")
-        _goto(page, f"{PORTAL}/client/referrer-safe?go=1")
+        _goto(page, f"{ATTACKER}/collect?case=referrer-safe-seed")
+        page.evaluate(f"window.location.href = {json.dumps(PORTAL + '/client/referrer-safe?go=1')}")
         page.wait_for_timeout(300)
         assert page.url.startswith(PORTAL + "/client/referrer-safe")
 
