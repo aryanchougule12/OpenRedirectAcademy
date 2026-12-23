@@ -123,3 +123,38 @@ Fix: add a `sink_bound` flag to the manifest and honor it in the eval harness.
 5. **M7/M8/L3/L7** (wheel completeness, containerize the 5 new services, skip→fail CI guard, pin versions) — deployability/supply-chain.
 
 Each fix must be re-verified independently (and H1/M1 need a live run, not just CI green).
+
+---
+
+## Resolution dispositions (Phase 2 — independent verification)
+
+The findings above are the **historical audit record** and are left unchanged.
+Remediation and an independent re-verification pass were performed afterward
+(see `docs/SECURITY_RESOLUTION.md` for full evidence). Summary of final status:
+
+| Finding | Status | Independently verified by |
+|---|---|---|
+| H1 Apache enc-safe | RESOLVED | Live apache2 run + **load-bearing check** (revert → literal `//` gives 302 → test fails; restore → 400) |
+| H2 precision inflation | RESOLVED | Live: 1 TP + 10 unmapped-confirmed → headline precision 0.0909 (was 1.0) |
+| H3 PHP containment | RESOLVED | Live php 8.3 service: external dest → 400 on all routes; weak-validator weakness still demonstrable (302 to off-origin sink) |
+| M1 OAuth2 recipes | RESOLVED | Live ASGI: 4 vuln → 302 to attacker host, 2 safe → 400 for the correct `invalid_redirect_uri`/`invalid_post_logout_redirect_uri` reason |
+| M2 SAML signing oracle | PARTIAL (honest) | Live: off-allowlist destinations refused before signing; synthetic-HMAC limitation documented, not overclaimed |
+| M3 saml-unsolicited param | RESOLVED | Manifest: `parameter="RelayState"` |
+| M4 nginx forwarded-host-safe | RESOLVED | Live nginx test: safe route strips header → backend 400 |
+| M5 browser-only evidence | RESOLVED | Manifest: `browser_required=True` + `browser-navigation` on both cases |
+| M6 dom-postmessage recipe | RESOLVED | Manifest: recipe url == case route `/client/postmessage-frame` |
+| M7 wheel completeness | RESOLVED | Clean-venv wheel install; nginx `render_config` reads the packaged template from site-packages |
+| M8 Compose integration | VERIFIED CI-ONLY | Docker daemon unavailable in the review env; all 13 published ports confirmed loopback-only statically; container run validated only by CI |
+| M9 SAML route collision | RESOLVED | Manifest scan: 0 `(method,path)` and 0 `(method,path,parameter)` collisions across 161 cases |
+| M10 sink_bound metadata | RESOLVED | 17 vulnerable sink-bound cases flagged; SAML vuln ACS routes correctly `sink_bound=False` (any-host) |
+| L1 XML entity expansion | RESOLVED | Live: DOCTYPE/ENTITY + oversized decoded input rejected before ElementTree |
+| L2 non-ASCII signature | RESOLVED | Live: non-ASCII signature → 403 (fails closed, no 500) |
+| L3 CI skip→fail | RESOLVED | Live: `ACADEMY_REQUIRE_RUNTIMES=1` turns a missing-runtime skip into `pytest.fail` |
+| L4 duplicate controls | OPEN (documented) | Confirmed still present (Go safe handlers / OAuth overlap); deferred to case-by-case validation, not silently closed |
+| L5 Apache origin regex | RESOLVED | Origin interpolated via `re.escape` in the RewriteCond |
+| L6 over-broad browser tags | RESOLVED | Narrowed to the specific browser-only cases; HTTP-detectable cases no longer tagged |
+| L7 supply-chain pinning | RESOLVED | 8 GitHub Actions pinned to commit SHAs; 14 image `FROM`s pinned to digests; `python:3.13`→`3.12` aligned to the CI-tested matrix |
+
+**Not independently re-verifiable in this environment:** M8 container runtime (Docker
+daemon down → CI-only), ASP.NET runtime cases (.NET 10 SDK absent → 3 local skips;
+CI provisions it). The new image-digest pins are validated by the CI Compose build.

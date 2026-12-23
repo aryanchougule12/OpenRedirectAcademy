@@ -27,6 +27,19 @@ The GitHub Actions workflow runs four jobs on every push to the integration bran
 - **.NET 10 / Spring Boot** — ASP.NET Core and Spring Boot build checks.
 - **Docker Compose integration** — health checks, loopback-only host bindings, vulnerable/safe smoke requests, the learner-page answer-key check derived from `redirect_academy.learning.CHALLENGES`, and restart recovery.
 
+### Independent verification (Phase 2)
+
+The audit's remediation commits were independently re-verified by a separate review
+pass (eight read-only review agents + live reproduction by the integration reviewer),
+not merely by observing green CI. Every confirmed high/medium finding was reproduced
+and then shown fixed with a live run where applicable — including a **load-bearing
+check** on the Apache `enc-safe` control (reverting the fix reproduces the 302 open
+redirect and fails the test). Dispositions and evidence are in
+`docs/SECURITY_AUDIT.md` ("Resolution dispositions") and `docs/SECURITY_RESOLUTION.md`.
+Limitations carried forward honestly: SAML signing is a synthetic HMAC teaching aid
+(M2, PARTIAL), Docker Compose is validated **CI-only** here (no local daemon), and the
+duplicate-control cleanup (L4) is left OPEN for the case-by-case pass.
+
 ### Containerized deployment coverage
 
 The Compose project now runs **10 containers**: the Academy application, Node.js, Java, ASP.NET Core, Spring Boot, nginx, Apache, Go, PHP and the SAML RelayState service. The OAuth2/OIDC service is mounted within the Academy identity-provider container at `/oauth2`, so it does not need a separate container. Host ports **8181–8193** are published only on `127.0.0.1`. The Compose smoke job verifies **13 HTTP health endpoints**, the new services' vulnerable and secure routes, loopback bindings and restart recovery.
@@ -40,7 +53,7 @@ The wheel build now includes the new runtime assets and CI inspects the built wh
 1. Complete independent behavioral verification across the full 161-case catalogue. CI passing means the implemented regressions pass; it does not by itself prove every expected vulnerable/safe classification is correct. Record reproducible evidence for each case and its secure counterpart, and keep any unsupported browser/runtime cases out of the applicable denominator.
 2. Expand protocol realism only where explicitly scoped: a real OIDC session/logout lifecycle and production-grade SAML XML-DSig, asymmetric signing/certificate validation, assertion validation and request-state binding remain out of scope.
 3. Broaden the scanner-import adapter's supported third-party export formats as needed. The adapter maps imported findings to Academy case IDs and feeds the evaluator; it is not a scanner launcher.
-4. Review and pin supply-chain inputs where practical: GitHub Actions revisions, base image digests, OS package versions and runtime toolchain versions. The current workflow installs some toolchains/packages from floating upstream tags or package repositories.
+4. Supply-chain pinning is **done** (Phase-2): all GitHub Actions are pinned to commit SHAs, all container base images to `tag@sha256:` digests, and the stray `python:3.13` images aligned to the CI-tested `3.12`. Still open: OS packages installed inside CI (`apt-get install nginx apache2`) and the `shivammathur/setup-php` toolchain install remain on upstream repositories; the `go 1.27` floor is intentionally sourced from `go-version-file`.
 5. After the independent validation and release gates are complete, decide on a package version bump and release tag (currently `0.4.0`).
 
 ## Independence rule

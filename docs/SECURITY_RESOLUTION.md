@@ -28,6 +28,59 @@ This document records the resolution work performed after the eight-agent read-o
 | L3 — Runtime tests can silently skip in CI | Shared test helper preserves local optional skips but fails CI when a required runtime or browser is missing. | CI provisions required toolchains and all four jobs pass. |
 | L5 — Apache origin interpolation | Origin used in the rewrite condition is regex-escaped. | Apache configuration/runtime tests pass. |
 | L6 — Over-broad browser metadata | Browser-required metadata no longer marks every Node case or every meta/refresh-labelled case by broad category; it identifies the specific cases whose proof depends on browser parsing/navigation. | Ground-truth metadata regression and browser job pass. |
+| L7 — Floating supply-chain versions | All 8 GitHub Actions pinned to full commit SHAs (with `# vN` comments); all 14 container base-image `FROM`s pinned to multi-arch `tag@sha256:` digests; the stray `python:3.13-slim` apache/saml images aligned to the CI-tested `python:3.12-slim`. `go 1.27` floor left as-is (single source: `go-version-file`). | Action SHAs resolved via `git ls-remote`; image digests resolved via the registry API; the CI Compose build validates the digests. |
+
+## Independent verification (Phase 2 review)
+
+After the remediation commits above, an independent verification pass was run
+**on top of `5e54679`** (the resolution tip), separate from the engineer who wrote
+the fixes. Method: eight read-only review agents (one per area) statically audited
+whether each fix genuinely closes its finding and whether the regression test
+exercises the real control; the integration reviewer then **independently
+reproduced the behavioral findings with live runs** (not merely "CI is green").
+
+Key live evidence (reproduction scripts retained under the review scratchpad):
+
+- **H1 (load-bearing):** against a running `apache2` on 127.0.0.1:8190, reverting
+  `/enc-safe` to the vulnerable `/redirect/path` backend made the literal
+  `GET /enc-safe/http://localhost:8183/collect` return **302** to the sink and the
+  regression test fail (`assert 302 == 400`); restoring the fix returned **400**.
+  The control is real and the test is load-bearing.
+- **M1:** driving all six `/oauth2/*` recipes (as the manifest emits them) through
+  the mounted IdP — 4 vulnerable → 302 to the attacker host; 2 safe → 400 with
+  `invalid_redirect_uri` / `invalid_post_logout_redirect_uri` (the exact-URI
+  control, not an incidental error).
+- **H2:** 1 true positive + 10 unmapped-confirmed findings → headline
+  `confirmed_precision` **0.0909** (1/11) with `mapped_confirmed_precision` 1.0;
+  the previously-perfect noisy scanner is now penalized.
+- **H3:** live php 8.3 service — external destinations rejected (400) on every
+  vulnerable route, while the intentionally-weak validators remain demonstrable
+  (302 to the off-origin sink `localhost:8183` via host-only allowlist / user-info
+  bypass); the safe control rejects the same input.
+- **M2 / L1 / L2 (SAML):** off-allowlist destinations refused before signing;
+  DOCTYPE/ENTITY and oversized decoded input rejected before `ElementTree`;
+  non-ASCII signature → 403 (fails closed, no 500).
+- **M4:** live nginx safe route strips the client forwarding header → backend 400.
+- **M7:** clean-venv install of the freshly built wheel; the nginx launcher reads
+  its template from `site-packages` and renders the config without error.
+- **L3:** with `ACADEMY_REQUIRE_RUNTIMES=1`, a missing runtime converts a skip into
+  `pytest.fail` — CI can no longer pass by silently skipping.
+- **M3 / M5 / M6 / M9 / M10:** confirmed via manifest assertions and the non-browser
+  ground-truth suite.
+
+Full disposition table: see `docs/SECURITY_AUDIT.md` → "Resolution dispositions".
+
+### Reviewer-confirmed limitations
+
+- **M2** remains **PARTIAL** by design: the synthetic HMAC still uses a hardcoded
+  lab secret and is not XML-DSig; the oracle is closed and the wording is honest.
+- **M8** is **verified CI-only**: the review environment has no Docker daemon, so
+  the ten-container stack could not be run here. Loopback-only host bindings were
+  confirmed statically for all 13 published ports; the container runtime, health
+  checks and restart recovery are validated by the CI Compose job. Minor: the
+  `nginx-proxy`, `aspnet-parser` and `spring-parser` services lack a Compose-level
+  `healthcheck` (the smoke script still polls every `/health` endpoint).
+- **L4** is left **OPEN** (documented), not silently resolved.
 
 ## Partially resolved / explicit limitations
 
@@ -53,5 +106,17 @@ GitHub Actions run #33 on commit `07e513350332f751ac3371d3c63a11153fa22683` comp
 - `compose-integration` — success
 
 The Compose smoke test confirms the ten-container stack, thirteen health endpoints, loopback-only host bindings, vulnerable/secure route probes and restart recovery. The Python jobs run the direct runtime suites, lint, build and inspect the distribution wheel. The browser job executes the Chromium regressions.
+
+### Phase-2 review additions
+
+The independent verification pass added two further commits on top of `5e54679`:
+the **L7 supply-chain pinning** (Actions → commit SHAs, base images → digests,
+`python` alignment) and these verification docs. Local re-verification at review
+time: non-browser suite **140 passed, 3 skipped** (.NET 10 absent), ruff clean;
+browser regressions pass against a real Chromium (the one combined DOM-sources
+test shows a local-only `/favicon.ico` sink-event artifact and is green in CI).
+The GitHub Actions run for the final Phase-2 commit is recorded in the commit
+history on the branch; the L7 image-digest pins are first exercised by that run's
+Compose build.
 
 **Scope boundary:** all work is confined to the OpenRedirectAcademy integration branch. `main` and the separate Redirectible scanner were not modified; no pull request was created.
