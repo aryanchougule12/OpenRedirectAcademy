@@ -42,6 +42,43 @@ function reject(string $error): void
     send_json(400, ['error' => $error]);
 }
 
+/**
+ * Constrain intentionally weak examples to the controlled Academy sink.
+ * This is a lab safety rail, not the vulnerable route's validation decision.
+ */
+function points_at_controlled_sink(string $value): bool
+{
+    global $PHP_ORIGIN, $ATTACKER_ORIGIN;
+
+    $base = parse_url($PHP_ORIGIN);
+    $sink = parse_url($ATTACKER_ORIGIN);
+    $target = parse_url($value);
+    if (!is_array($base) || !is_array($sink) || !is_array($target) || !isset($target['host'])) {
+        return false;
+    }
+
+    $scheme = strtolower($target['scheme'] ?? ($base['scheme'] ?? 'http'));
+    $host = strtolower($target['host']);
+    $port = $target['port'] ?? ($scheme === 'https' ? 443 : 80);
+    $sinkScheme = strtolower($sink['scheme'] ?? 'http');
+    $sinkHost = strtolower($sink['host'] ?? '');
+    $sinkPort = $sink['port'] ?? ($sinkScheme === 'https' ? 443 : 80);
+
+    return $scheme === $sinkScheme
+        && $host === $sinkHost
+        && $port === $sinkPort
+        && ($target['path'] ?? '/') === '/collect';
+}
+
+function redirect_to_controlled_sink(string $location): void
+{
+    if (!points_at_controlled_sink($location)) {
+        reject('destination_outside_controlled_sink');
+        return;
+    }
+    redirect_raw($location);
+}
+
 /** Emit the supplied value verbatim as a 302 Location header. */
 function redirect_raw(string $location): void
 {
@@ -100,7 +137,7 @@ switch ($path) {
 
     case '/php/header-location':
         // Unvalidated GET input flows straight into header("Location: ...").
-        redirect_raw($url);
+        redirect_to_controlled_sink($url);
         return true;
 
     case '/php/parse-url-host':
@@ -108,7 +145,7 @@ switch ($path) {
         // service shares host "localhost" and the different-port sink passes.
         $host = parse_url($url, PHP_URL_HOST);
         if (in_array($host, [$ALLOWED_HOST], true)) {
-            redirect_raw($url);
+            redirect_to_controlled_sink($url);
         } else {
             reject('host_not_allowlisted');
         }
@@ -118,7 +155,7 @@ switch ($path) {
         // FILTER_VALIDATE_URL only confirms syntax; it is not an allowlist and
         // happily accepts the fully-qualified external sink URL.
         if (filter_var($url, FILTER_VALIDATE_URL) !== false) {
-            redirect_raw($url);
+            redirect_to_controlled_sink($url);
         } else {
             reject('invalid_url');
         }
@@ -128,7 +165,7 @@ switch ($path) {
         // Naive substring trust check, bypassed by placing the trusted
         // authority anywhere in an otherwise external URL (evil/good pattern).
         if (strpos($url, $ALLOWED_HOST . ':' . $ALLOWED_PORT) !== false) {
-            redirect_raw($url);
+            redirect_to_controlled_sink($url);
         } else {
             reject('trusted_marker_absent');
         }
@@ -138,7 +175,7 @@ switch ($path) {
         // Trusted-origin prefix check, bypassed by user-info: the string starts
         // with the trusted origin but the real authority is after the '@'.
         if (strpos($url, $PHP_ORIGIN) === 0) {
-            redirect_raw($url);
+            redirect_to_controlled_sink($url);
         } else {
             reject('untrusted_prefix');
         }
@@ -148,7 +185,7 @@ switch ($path) {
         // Leading-slash guard treats any '/'-prefixed value as a safe local
         // path, but accepts a scheme-relative "//host" network-path reference.
         if ($url !== '' && $url[0] === '/') {
-            redirect_raw($url);
+            redirect_to_controlled_sink($url);
         } else {
             reject('not_relative');
         }

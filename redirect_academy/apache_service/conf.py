@@ -23,6 +23,7 @@ destination values.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 # ``.so`` modules that must be loaded explicitly. ``mod_log_config`` and
@@ -121,7 +122,7 @@ RewriteEngine On
 RewriteCond %{QUERY_STRING} (?:^|&)u=(.+?)(?:&|$)
 RewriteRule ^/go$ %1 [R=302,NE,QSD,L]
 # SECURE: only honour an allowlisted same-origin destination, else fixed route.
-RewriteCond %{QUERY_STRING} (?:^|&)u=(@APACHE_ORIGIN@/[^&]*)
+RewriteCond %{QUERY_STRING} (?:^|&)u=(@APACHE_ORIGIN_REGEX@/[^&]*)
 RewriteRule ^/go-safe$ %1 [R=302,NE,QSD,L]
 RewriteRule ^/go-safe$ @APACHE_ORIGIN@/dashboard [R=302,QSD,L]
 
@@ -160,7 +161,7 @@ ProxyPass "/proxy/header-safe" "@PORTAL_BACKEND@/redirect/header"
 # VULNERABLE: encoded separators survive into the reflecting backend path.
 ProxyPass "/enc" "@PORTAL_BACKEND@/redirect/path"
 # SECURE counterpart guarded by the RewriteRule above; still proxied otherwise.
-ProxyPass "/enc-safe" "@PORTAL_BACKEND@/redirect/path"
+ProxyPass "/enc-safe" "@PORTAL_BACKEND@/redirect/path-safe"
 """
 
 
@@ -198,6 +199,7 @@ def render_config(
         "@BIND@": bind,
         "@PORT@": str(port),
         "@APACHE_ORIGIN@": apache_origin,
+        "@APACHE_ORIGIN_REGEX@": re.escape(apache_origin),
         "@APACHE_HOSTPORT@": hostport,
         "@PORTAL_BACKEND@": portal_backend,
         "@LOAD_MODULES@": "\n".join(load_lines),

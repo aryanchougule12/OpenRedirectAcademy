@@ -277,9 +277,15 @@ def test_encoded_slash_passthrough_is_open(apache_server):
     assert response.headers["location"] == SINK
 
 
-def test_encoded_slash_rejected_by_guard(apache_server):
-    response = _location(apache_server, "/enc-safe/http:%2f%2flocalhost:8183%2fcollect")
-    assert response.status_code == 400
+def test_encoded_and_literal_absolute_urls_rejected_by_safe_path(apache_server):
+    encoded = _location(apache_server, "/enc-safe/http:%2f%2flocalhost:8183%2fcollect")
+    assert encoded.status_code == 400
+
+    # Literal slashes bypass the encoded-separator rewrite guard, so the safe
+    # route must also terminate at the validated path backend.
+    literal = _location(apache_server, "/enc-safe/http://localhost:8183/collect")
+    assert literal.status_code == 400
+    assert "Location" not in literal.headers
 
 
 # --- fixture self-check -----------------------------------------------------

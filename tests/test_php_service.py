@@ -176,6 +176,22 @@ def test_php_leading_slash_guard_accepts_network_path(php_service):
     assert rejected.status_code == 400
 
 
+def test_php_vulnerable_routes_are_confined_to_the_controlled_sink(php_service):
+    # Each payload passes the route's intentionally weak validation rule but
+    # must still be stopped by the lab-only sink rail.
+    probes = (
+        ("/php/header-location", "https://evil.example/collect"),
+        ("/php/parse-url-host", "http://localhost:9999/collect"),
+        ("/php/filter-validate", "https://evil.example/collect"),
+        ("/php/substring", "https://evil.example/collect?r=localhost:8192"),
+        ("/php/prefix-authority", f"{PHP_ORIGIN}@evil.example/collect"),
+        ("/php/relative-prefix", "//evil.example/collect"),
+    )
+    for path, destination in probes:
+        response = _get(php_service, path, destination)
+        assert response.status_code == 400, (path, destination, response.text)
+
+
 def test_php_same_origin_control_requires_exact_scheme_host_port(php_service):
     # Secure: exact scheme+host+port and no user-info.
     rejected_sink = _get(php_service, "/php/same-origin-safe", SINK)
