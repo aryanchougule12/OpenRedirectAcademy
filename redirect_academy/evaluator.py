@@ -165,6 +165,7 @@ def evaluate_results(
                 "runtime": record["runtime"],
                 "browser_required": record["browser_required"],
                 "secure_control_id": record["secure_control_id"],
+                "sink_bound": record["sink_bound"],
                 "finding_count": len(evidence.get(case.case_id, [])),
                 "evidence": evidence.get(case.case_id, []),
             }

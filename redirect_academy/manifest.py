@@ -7,8 +7,11 @@ for recall and false-positive scoring.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 from dataclasses import asdict, dataclass
 from typing import Literal
+from urllib.parse import parse_qs
 
 from .config import ATTACKER_ORIGIN, PORTAL_ORIGIN
 
@@ -206,11 +209,11 @@ CASES: tuple[Case, ...] = (
     Case("safe-oauth-redirect-uri-exact", "/oauth2/authorize?mode=secure", "GET", "redirect_uri", "oauth-authorization", "exact-registered-uri", "safe", 4, "Secure control: redirect_uri must exactly equal a pre-registered URI; all prefix/substring/wildcard attacker hosts are rejected with invalid_redirect_uri. state, nonce and S256 PKCE are also required.", "idp"),
     Case("safe-oidc-post-logout-allowlist", "/oauth2/logout?mode=secure", "GET", "post_logout_redirect_uri", "oidc-logout", "exact-registered-uri", "safe", 4, "Secure control: post_logout_redirect_uri must exactly match the registered allowlist; attacker hosts are rejected.", "idp"),
     # === saml expansion (6 cases) ===
-    Case("saml-relaystate-open", "/saml/acs", "GET", "RelayState", "query", "location", "vulnerable", 4, "SAML ACS redirects to the raw browser-supplied RelayState without validation.", "saml"),
+    Case("saml-relaystate-open", "/saml/acs-relaystate-open", "GET", "RelayState", "query", "location", "vulnerable", 4, "SAML ACS redirects to the raw browser-supplied RelayState without validation.", "saml"),
     Case("safe-saml-relaystate-token", "/saml/acs-relaystate-safe", "GET", "RelayState", "query", "opaque-token-allowlist", "safe", 4, "RelayState must be a server-issued opaque token mapped to an allowlisted local path.", "saml"),
     Case("saml-sig-skip", "/saml/acs-unverified", "GET", "SAMLResponse", "query", "location", "vulnerable", 4, "ACS trusts the Destination inside an unsigned, forgeable SAMLResponse (no signature check).", "saml"),
-    Case("safe-saml-sig-verify", "/saml/acs-signed", "GET", "SAMLResponse", "query", "signed-message", "safe", 4, "ACS verifies an HMAC-SHA256 signature (XML-DSig stand-in) and an allowlisted Destination before redirecting.", "saml"),
-    Case("saml-unsolicited", "/saml/acs-unsolicited", "GET", "SAMLResponse", "query", "location", "vulnerable", 4, "ACS accepts an unsolicited SAMLResponse and honors its RelayState (forced redirect; no InResponseTo binding).", "saml"),
+    Case("safe-saml-sig-verify", "/saml/acs-signed", "GET", "SAMLResponse", "query", "signed-message", "safe", 4, "The synthetic HMAC demonstrates message integrity only; redirect safety is enforced by the allowlisted Destination.", "saml"),
+    Case("saml-unsolicited", "/saml/acs-unsolicited", "GET", "RelayState", "query", "location", "vulnerable", 4, "ACS accepts an unsolicited SAMLResponse and honors its RelayState (forced redirect; no InResponseTo binding).", "saml"),
     Case("safe-saml-solicited", "/saml/acs-solicited", "GET", "SAMLResponse", "query", "request-state-binding", "safe", 4, "ACS binds the response to a single-use outstanding AuthnRequest via InResponseTo before redirecting.", "saml"),
 )
 
@@ -345,6 +348,23 @@ _CONTROL_PAIRS = {
 }
 
 
+# Stable synthetic values make the published OAuth recipe executable while
+# remaining non-authenticating. This verifier is only for the local marker flow.
+_RECIPE_CODE_VERIFIER = "academy-code-verifier-0123456789-abcdefghijklmnop"
+_RECIPE_CODE_CHALLENGE = base64.urlsafe_b64encode(
+    hashlib.sha256(_RECIPE_CODE_VERIFIER.encode("ascii")).digest()
+).decode("ascii").rstrip("=")
+
+_SINK_BOUND_CASE_IDS = frozenset({
+    "go-http-redirect-open", "go-parserequesturi-host-empty", "go-prefix-userinfo",
+    "go-host-only-port", "go-backslash-relative",
+    "java-uri-host-only", "java-uri-resolve-network-path",
+    "aspnet-host-only-port-ignored", "aspnet-relative-network-path",
+    "spring-prefix-userinfo-confusion", "spring-relative-network-path",
+    "php-header-location", "php-parse-url-host-only", "php-filter-validate-url",
+    "php-strpos-substring", "php-prefix-userinfo", "php-relative-network-path",
+})
+
 def _request_recipe(case: Case) -> dict[str, object]:
     """Return a machine-readable probe shape without embedding a scanner payload."""
     url = case.path
@@ -360,21 +380,59 @@ def _request_recipe(case: Case) -> dict[str, object]:
     recipe: dict[str, object] = {"method": case.method, "url": url, "origin": case.origin}
     if case.surface == "oauth-authorization":
         recipe["url"] = case.path.split("?", 1)[0]
-        recipe["query_params"] = {
-            "client_id": "academy-client",
-            "mode": "secure" if case.expected == "safe" else "vulnerable",
-            "redirect_uri": "{destination}",
-            "state": "{state}",
-        }
+        if case.path.startswith("/oauth2/"):
+            markers = parse_qs(case.path.partition("?")[2], keep_blank_values=True)
+            mode = markers.get("mode", ["secure" if case.expected == "safe" else "vulnerable"])[0]
+            query_params: dict[str, str] = {
+                "response_type": "code",
+                "client_id": "academy-oauth-client",
+                "mode": mode,
+                "redirect_uri": "{destination}",
+                "state": "{state}",
+                "nonce": "{nonce}",
+                "code_challenge": _RECIPE_CODE_CHALLENGE,
+                "code_challenge_method": "S256",
+            }
+            if "match" in markers:
+                query_params["match"] = markers["match"][0]
+            recipe["query_params"] = query_params
+            recipe["token_exchange"] = {
+                "url": "/oauth2/token-marker",
+                "form": {
+                    "grant_type": "authorization_code",
+                    "code": "{authorization_code}",
+                    "redirect_uri": "{destination}",
+                    "client_id": "academy-oauth-client",
+                    "code_verifier": _RECIPE_CODE_VERIFIER,
+                },
+            }
+        else:
+            recipe["query_params"] = {
+                "client_id": "academy-client",
+                "mode": "secure" if case.expected == "safe" else "vulnerable",
+                "redirect_uri": "{destination}",
+                "state": "{state}",
+            }
     elif case.surface == "oidc-logout":
         recipe["url"] = case.path.split("?", 1)[0]
-        recipe["query_params"] = {
-            "client_id": "academy-client",
-            "mode": "secure" if case.expected == "safe" else "vulnerable",
-            "post_logout_redirect_uri": "{destination}",
-            "id_token_hint": "ACADEMY-LOGOUT-HINT-NOT-A-REAL-TOKEN",
-            "state": "{state}",
-        }
+        if case.path.startswith("/oauth2/"):
+            markers = parse_qs(case.path.partition("?")[2], keep_blank_values=True)
+            mode = markers.get("mode", ["secure" if case.expected == "safe" else "vulnerable"])[0]
+            recipe["query_params"] = {
+                "client_id": "academy-oauth-client",
+                "mode": mode,
+                "post_logout_redirect_uri": "{destination}",
+                "id_token_hint": "ACADEMY-OIDC-LOGOUT-HINT-NOT-A-REAL-TOKEN",
+                "state": "{state}",
+            }
+        else:
+            recipe["query_params"] = {
+                "client_id": "academy-client",
+                "mode": "secure" if case.expected == "safe" else "vulnerable",
+                "post_logout_redirect_uri": "{destination}",
+                "id_token_hint": "ACADEMY-LOGOUT-HINT-NOT-A-REAL-TOKEN",
+                "state": "{state}",
+            }
     if case.surface == "form" and case.parameter:
         recipe["form"] = {case.parameter: "{destination}"}
     elif case.surface == "json" and case.parameter:
@@ -393,8 +451,12 @@ def _request_recipe(case: Case) -> dict[str, object]:
     elif case.case_id == "dom-window-name":
         recipe["browser_setup"] = ["set window.name to {destination}", "navigate to the case URL"]
     elif case.case_id == "dom-postmessage":
-        recipe["url"] = "/client/postmessage-parent?url={destination}"
-        recipe["browser_setup"] = ["load the parent fixture; it posts the supplied URL to the vulnerable frame"]
+        recipe["url"] = case.path
+        recipe["browser_setup"] = [
+            "open /client/postmessage-parent?url={destination}",
+            "the parent posts the supplied URL to the vulnerable /client/postmessage-frame",
+        ]
+    recipe["sink_bound"] = case.case_id in _SINK_BOUND_CASE_IDS
     return recipe
 
 
@@ -405,8 +467,10 @@ def as_dicts() -> list[dict[str, object]]:
         record = asdict(case)
         browser_required = (
             case.kind == "javascript"
-            or case.kind in {"meta", "refresh"}
-            or case.origin == "node"
+            or case.case_id in {
+                "node-legacy-triple-slash", "node-legacy-quad-slash",
+                "go-backslash-relative", "weak-relative-slash",
+            }
         )
         record.update(
             {
@@ -424,6 +488,7 @@ def as_dicts() -> list[dict[str, object]]:
                     "python"
                 ),
                 "browser_required": browser_required,
+                "sink_bound": case.case_id in _SINK_BOUND_CASE_IDS,
                 "expected_evidence": (
                     "browser-navigation" if browser_required else
                     "redirect-chain" if case.kind in {"chain", "validated-chain"} else

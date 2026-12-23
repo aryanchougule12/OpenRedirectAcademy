@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from redirect_academy.config import IDP_PORT, NODE_PORT, PORTAL_PORT
+from redirect_academy.config import IDP_PORT, NODE_PORT, PORTAL_PORT, SAML_PORT
 from redirect_academy.evaluator import evaluate_results, render_markdown
 from redirect_academy.scanner_adapter import build_interchange, map_finding, run_scorecard
 from redirect_academy.scanner_adapter.mapping import resolve_origin
@@ -50,13 +50,21 @@ def test_golden_pipeline_scorecard_http_only(sample_document):
     # (correctly) counted as further false negatives / larger applicable totals.
     assert overall["true_positives"] == 5
     assert overall["false_positives"] == 1
-    assert overall["false_negatives"] == 74
     assert overall["candidate_vulnerable"] == 1
     assert overall["candidate_safe"] == 0
-    assert overall["vulnerable_applicable"] == 79
-    assert overall["safe_applicable"] == 67
+    expected_vulnerable = sum(
+        record["expected"] == "vulnerable" and not record["browser_required"]
+        for record in as_dicts()
+    )
+    expected_safe = sum(
+        record["expected"] == "safe" and not record["browser_required"]
+        for record in as_dicts()
+    )
+    assert overall["vulnerable_applicable"] == expected_vulnerable
+    assert overall["safe_applicable"] == expected_safe
+    assert overall["false_negatives"] == expected_vulnerable - overall["true_positives"]
     assert overall["confirmed_precision"] == 0.8333
-    assert overall["confirmed_recall"] == 0.0633
+    assert overall["confirmed_recall"] == round(5 / expected_vulnerable, 4)
 
     # One finding on a non-manifest route is reported as unmapped, not scored.
     assert report["unmapped_finding_count"] == 1
@@ -220,3 +228,15 @@ def test_unmapped_confirmed_findings_reduce_conservative_precision():
     assert overall["unmapped_confirmed_findings"] == 10
     assert overall["mapped_confirmed_precision"] == 1.0
     assert overall["confirmed_precision"] == 0.0909
+
+
+def test_saml_service_route_maps_without_legacy_port_collision():
+    result = map_finding(
+        {
+            'url': f'http://localhost:{SAML_PORT}/saml/acs-relaystate-open?RelayState=x',
+            'method': 'GET',
+            'parameter': 'RelayState',
+        }
+    )
+    assert result.mapped is True
+    assert result.case_id == 'saml-relaystate-open'

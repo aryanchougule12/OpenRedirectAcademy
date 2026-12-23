@@ -53,6 +53,21 @@ async def test_manifest_has_vulnerable_cases_and_safe_decoys():
     assert oidc_recipe["query_params"]["id_token_hint"] == "ACADEMY-LOGOUT-HINT-NOT-A-REAL-TOKEN"
     assert oidc_recipe["query_params"]["post_logout_redirect_uri"] == "{destination}"
 
+    oauth_prefix = by_id["oauth-redirect-uri-prefix"]["request_recipe"]
+    assert oauth_prefix["url"] == "/oauth2/authorize"
+    assert oauth_prefix["query_params"]["client_id"] == "academy-oauth-client"
+    assert oauth_prefix["query_params"]["match"] == "prefix"
+    assert oauth_prefix["query_params"]["nonce"] == "{nonce}"
+    assert oauth_prefix["query_params"]["code_challenge_method"] == "S256"
+    assert oauth_prefix["query_params"]["code_challenge"]
+    assert oauth_prefix["token_exchange"]["form"]["code_verifier"]
+    oidc_unvalidated = by_id["oidc-post-logout-unvalidated"]["request_recipe"]
+    assert oidc_unvalidated["query_params"]["client_id"] == "academy-oauth-client"
+    assert oidc_unvalidated["query_params"]["id_token_hint"] == "ACADEMY-OIDC-LOGOUT-HINT-NOT-A-REAL-TOKEN"
+    assert oidc_unvalidated["query_params"]["post_logout_redirect_uri"] == "{destination}"
+    assert by_id["saml-unsolicited"]["parameter"] == "RelayState"
+    assert by_id["dom-postmessage"]["request_recipe"]["url"] == "/client/postmessage-frame"
+
 
 def test_loopback_fetch_url_uses_strict_canonical_allowlist():
     from redirect_academy.portal import _loopback_fetch_url
@@ -1026,3 +1041,50 @@ def test_public_learning_challenges_do_not_import_or_expose_ground_truth_labels(
     )
     assert not any(hasattr(item, "expected") for item in CHALLENGES)
     assert not any(hasattr(item, "case_id") for item in CHALLENGES)
+
+
+@pytest.mark.asyncio
+async def test_oauth_oidc_manifest_recipes_execute_on_mounted_idp(idp_client):
+    from redirect_academy.oauth_service.app import (
+        ATTACKER_POST_LOGOUT,
+        ATTACKER_REDIRECT_PREFIX,
+        ATTACKER_REDIRECT_SUBSTRING,
+        ATTACKER_REDIRECT_WILDCARD,
+    )
+
+    records = {record['case_id']: record for record in as_dicts()}
+    probes = {
+        'oauth-redirect-uri-prefix': ATTACKER_REDIRECT_PREFIX,
+        'oauth-redirect-uri-substring': ATTACKER_REDIRECT_SUBSTRING,
+        'oauth-redirect-uri-wildcard': ATTACKER_REDIRECT_WILDCARD,
+        'oidc-post-logout-unvalidated': ATTACKER_POST_LOGOUT,
+        'safe-oauth-redirect-uri-exact': ATTACKER_REDIRECT_PREFIX,
+        'safe-oidc-post-logout-allowlist': ATTACKER_POST_LOGOUT,
+    }
+    for case_id, destination in probes.items():
+        record = records[case_id]
+        recipe = record['request_recipe']
+        params = {
+            key: value.replace('{destination}', destination)
+                        .replace('{state}', 'recipe-state')
+                        .replace('{nonce}', 'recipe-nonce')
+            if isinstance(value, str) else value
+            for key, value in recipe['query_params'].items()
+        }
+        response = await idp_client.get(
+            '/oauth2' + recipe['url'], params=params, follow_redirects=False
+        )
+        expected_status = 302 if record['expected'] == 'vulnerable' else 400
+        assert response.status_code == expected_status, (
+            case_id, response.status_code, response.text
+        )
+
+
+def test_browser_required_flags_follow_actual_evidence_requirements():
+    records = {record['case_id']: record for record in as_dicts()}
+    for case_id in ('safe-node-whatwg-triple-slash', 'safe-node-whatwg-quad-slash',
+                    'srv-refresh', 'srv-meta', 'safe-refresh', 'safe-meta'):
+        assert records[case_id]['browser_required'] is False
+    for case_id in ('node-legacy-triple-slash', 'node-legacy-quad-slash',
+                    'go-backslash-relative', 'weak-relative-slash'):
+        assert records[case_id]['browser_required'] is True
