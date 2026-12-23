@@ -1,6 +1,6 @@
 # Open Redirect Academy
 
-A standalone, intentionally vulnerable, multi-origin lab for testing open-redirect discovery, injection surfaces, URL validation, browser navigation, authentication redirect flows, and redirect chains. It is **independent of Redirectible**: the lab owns its routes, ground-truth catalogue, and regression tests.
+A standalone, intentionally vulnerable, multi-origin lab for testing open-redirect discovery, injection surfaces, URL validation, HTTP-method redirect semantics, browser navigation, authentication redirect flows, and redirect chains. It is **independent of Redirectible**: the lab owns its routes, ground-truth catalogue, and regression tests.
 
 > **Safety:** Run this lab only on a machine/network you control. By default all services bind to `127.0.0.1`. The Docker Compose file also publishes ports only on host loopback. Do not change those settings on a shared network. The OAuth provider uses a synthetic non-exchangeable marker, and the OIDC logout exercise uses a clearly labelled non-JWT test marker; there are no real users, credentials, access tokens, ID Tokens, or secrets.
 
@@ -25,13 +25,13 @@ The target portal is intentionally vulnerable. The attacker sink and internal se
 
 The numeric learning level groups related topics; `difficulty` is also emitted for every case by `redirect-academy manifest` and is used consistently in the catalogue.
 
-The `/academy` page provides a guided local practice path with **19 exercises**, progressive hints, request recipes, evidence checklists, topic filters, mitigation examples unlocked by self-reported completion, and browser-local progress tracking. Completion is a learner note, not an automatic assessment. This curated learner path is separate from the 105-case evaluator manifest; it does not publish expected labels or scoring metadata.
+The `/academy` page provides a guided local practice path with **20 exercises**, progressive hints, request recipes, evidence checklists, topic filters, mitigation examples unlocked by self-reported completion, and browser-local progress tracking. Completion is a learner note, not an automatic assessment. This curated learner path is separate from the 113-case evaluator manifest; it does not publish expected labels or scoring metadata.
 
 | Learning level | Difficulty | Topics and methods |
 |---|---|---|
 | 0 – Fundamentals | **Easy** | Direct GET redirect parameters, relative and absolute targets, 301/302/303/307/308 |
 | 1 – Injection and sinks | **Medium** | Refresh header, meta refresh, POST form, JSON body, path segment, `Host`, `X-Forwarded-Host`, `Forwarded`, `X-Original-URL`, `Referer`, redirect cookie, login/logout return targets |
-| 2 – Validation and parameter handling | **Medium** | Prefix, substring, hostname suffix, netloc suffix, regex mistakes, HTTP parameter pollution, array parameters |
+| 2 – Validation and parameter handling | **Medium** | Prefix, substring, hostname suffix, netloc suffix, regex mistakes, HTTP parameter pollution, array parameters, and method-specific redirects using HEAD, PUT, PATCH and DELETE |
 | 3 – Normalization and browser sources | **High** | Decode-then-validate, control stripping, Unicode dot, numeric IPv4, relative-path backslash handling, Python `urllib.parse` hostname/port and `urljoin` network-path handling, `location.href`, `assign`, `replace`, query, fragment, referrer, `window.name` |
 | 4 – Application flows | **Hard** | SAML-style `RelayState`, OAuth authorization `redirect_uri`, OIDC RP-Initiated Logout `post_logout_redirect_uri`, Node.js legacy/WHATWG parser differentials, `postMessage` navigation, multi-hop redirect chain, redirect-following local fetch chain |
 | 5 – Runtime parser semantics | **Hard** | Java 21 `URI` hostname-versus-port checks, network-path `URI.resolve()` authority replacement, exact-origin and relative-reference controls |
@@ -40,7 +40,7 @@ The `/academy` page provides a guided local practice path with **19 exercises**,
 
 **Difficulty definitions:** Easy requires only a direct input-to-redirect relationship. Medium requires identifying the correct input surface or a common validation mistake. High requires reasoning about normalization, browser behaviour or parser boundaries. Hard requires multiple steps, browser confirmation, protocol context or redirect-chain reasoning. A case's difficulty is based on its learning level, not a claim that every exploit has equal complexity in every application.
 
-The expanded catalogue contains **105 labelled cases**: 61 intentionally vulnerable cases and 44 safe controls. Related probes are grouped by `family_id`, so HTTP parameter aliases and status-code variants are not mistaken for independent vulnerability classes. Each exported record includes its runtime, browser requirement, expected evidence type, request recipe, and (where available) a matched secure-control case ID. OAuth authorization and OIDC logout exercises live on the identity-provider origin; Node.js parser exercises live on port 8185; Java parser exercises live on port 8186, ASP.NET Core exercises on 8187, and Spring Boot exercises on 8188; DOM and browser-normalization cases require a real browser. The OIDC logout route is a focused redirect-validation fixture, not a complete OpenID Provider logout implementation: its `id_token_hint` is a non-JWT marker, and no session is authenticated or ended. Counts are the lab's self-authored ground truth, not a claim of coverage of every framework or URL parser.
+The expanded catalogue contains **113 labelled cases**: 65 intentionally vulnerable cases and 48 safe controls. Related probes are grouped by `family_id`, so HTTP parameter aliases and status-code variants are not mistaken for independent vulnerability classes. Each exported record includes its runtime, browser requirement, expected evidence type, request recipe, and (where available) a matched secure-control case ID. OAuth authorization and OIDC logout exercises live on the identity-provider origin; Node.js parser exercises live on port 8185; Java parser exercises live on port 8186, ASP.NET Core exercises on 8187, and Spring Boot exercises on 8188; DOM and browser-normalization cases require a real browser. The OIDC logout route is a focused redirect-validation fixture, not a complete OpenID Provider logout implementation: its `id_token_hint` is a non-JWT marker, and no session is authenticated or ended. Counts are the lab's self-authored ground truth, not a claim of coverage of every framework or URL parser.
 
 ## Install on Kali Linux
 

@@ -7,6 +7,8 @@ The ground-truth catalogue is maintained in `redirect_academy/manifest.py`. It i
 | Family | Route | Input | Expected behaviour |
 |---|---|---|---|
 | HTTP Location | `/redirect/raw` | `url` | Direct 302 to supplied destination |
+| Method-specific redirects | `/redirect/head`, `/redirect/put`, `/redirect/patch`, `/redirect/delete` | `next` query or JSON field | 302 for HEAD (empty body), 307 for PUT, 308 for PATCH, 303 for DELETE; inspect the first response without following |
+| Safe method controls | `/redirect/head-safe`, `/redirect/put-safe`, `/redirect/patch-safe`, `/redirect/delete-safe` | Matching method input | Rejects external destinations; accepts validated same-origin paths |
 | Alternate status | `/redirect/status/{301,302,303,307,308}` | `url` | Emits selected redirect status and Location |
 | Refresh | `/redirect/refresh` | `url` | HTTP 200 with Refresh header |
 | Meta refresh | `/redirect/meta` | `url` | HTML meta refresh navigates browser |
@@ -25,6 +27,11 @@ The ground-truth catalogue is maintained in `redirect_academy/manifest.py`. It i
 | Query parameter | `/redirect/raw`, `/redirect/next` | URL parameter |
 | POST form | `/redirect/post` | `next` form field |
 | POST JSON | `/redirect/json` | `destination` JSON field |
+| HEAD redirect | `/redirect/head` | `next` query value; 302 with no response body |
+| PUT redirect | `/redirect/put` | `next` JSON field; 307 preserves method when followed |
+| PATCH redirect | `/redirect/patch` | `next` JSON field; 308 preserves method when followed |
+| DELETE redirect | `/redirect/delete` | `next` query value; 303 changes the follow-up request to GET |
+| Secure method controls | `/redirect/{head,put,patch,delete}-safe` | Matching query or JSON field |
 | Path segment | `/redirect/path/{destination}` | URL in path |
 | Proxy header | `/redirect/header` | `X-Forwarded-Host`, optional `X-Forwarded-Proto` |
 | Referer header | `/redirect/referer` | `Referer` |
