@@ -11,7 +11,6 @@ from pathlib import Path
 import httpx
 import pytest
 import pytest_asyncio
-
 from runtime_support import skip_or_fail_missing_runtime
 
 from redirect_academy.attacker import app as attacker_app

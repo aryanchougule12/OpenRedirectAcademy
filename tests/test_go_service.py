@@ -20,7 +20,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from runtime_support import skip_or_fail_missing_runtime
 
 PROJECT = Path(__file__).resolve().parents[1]

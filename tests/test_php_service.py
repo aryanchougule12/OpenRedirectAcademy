@@ -30,7 +30,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from runtime_support import skip_or_fail_missing_runtime
 
 from redirect_academy.config import ATTACKER_ORIGIN, PHP_ORIGIN, PHP_PORT

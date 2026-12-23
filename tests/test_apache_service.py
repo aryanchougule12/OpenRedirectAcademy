@@ -21,7 +21,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from runtime_support import skip_or_fail_missing_runtime
 
 from redirect_academy.apache_service import (

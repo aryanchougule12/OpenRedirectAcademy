@@ -7,7 +7,6 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 import pytest
-
 from runtime_support import skip_or_fail_missing_runtime
 
 pytestmark = pytest.mark.browser

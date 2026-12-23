@@ -15,6 +15,7 @@ import pytest
 
 from redirect_academy.config import IDP_PORT, NODE_PORT, PORTAL_PORT, SAML_PORT
 from redirect_academy.evaluator import evaluate_results, render_markdown
+from redirect_academy.manifest import as_dicts
 from redirect_academy.scanner_adapter import build_interchange, map_finding, run_scorecard
 from redirect_academy.scanner_adapter.mapping import resolve_origin
 
