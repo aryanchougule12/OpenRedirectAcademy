@@ -99,7 +99,7 @@ done
 python3 - <<'PY'
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import HTTPRedirectHandler, build_opener, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
@@ -114,10 +114,20 @@ def fetch(url: str) -> tuple[int, object, bytes]:
     except HTTPError as error:
         return error.code, error.headers, error.read()
 
+def method_request(method: str, path: str, payload: dict | None = None):
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if body is not None else {}
+    request = Request("http://127.0.0.1:8181" + path, data=body, headers=headers, method=method)
+    try:
+        with opener.open(request, timeout=4) as response:
+            return response.status, response.headers, response.read()
+    except HTTPError as error:
+        return error.code, error.headers, error.read()
+
 # The public learner page is present, but must not expose the private answer key.
 with urlopen("http://127.0.0.1:8181/academy", timeout=4) as response:
     page = response.read().decode("utf-8")
-assert response.status == 200 and page.count('class="challenge panel"') == 19
+assert response.status == 200 and page.count('class="challenge panel"') == 20
 assert "ground_truth" not in page.lower() and "data-expected=" not in page.lower()
 assert "secure_control_id" not in page and "case_id" not in page
 
@@ -127,6 +137,48 @@ status, headers, _ = fetch(
     "http://127.0.0.1:8181/redirect/raw?" + urlencode({"url": portal_target})
 )
 assert status == 302 and headers.get("Location") == portal_target
+
+# Method-specific redirects: inspect the original response without following it.
+method_target = "http://localhost:8183/collect?case=compose-method"
+status, headers, body = method_request(
+    "HEAD", "/redirect/head?" + urlencode({"next": method_target})
+)
+assert status == 302 and headers.get("Location") == method_target and body == b""
+status, _, _ = method_request(
+    "HEAD", "/redirect/head-safe?" + urlencode({"next": method_target})
+)
+assert status == 400
+status, headers, body = method_request(
+    "HEAD", "/redirect/head-safe?" + urlencode({"next": "/dashboard"})
+)
+assert status == 302 and headers.get("Location") == "http://localhost:8181/dashboard" and body == b""
+
+status, headers, _ = method_request("PUT", "/redirect/put", {"next": method_target})
+assert status == 307 and headers.get("Location") == method_target
+status, _, _ = method_request("PUT", "/redirect/put-safe", {"next": method_target})
+assert status == 400
+status, headers, _ = method_request("PUT", "/redirect/put-safe", {"next": "/dashboard"})
+assert status == 307 and headers.get("Location") == "http://localhost:8181/dashboard"
+
+status, headers, _ = method_request("PATCH", "/redirect/patch", {"next": method_target})
+assert status == 308 and headers.get("Location") == method_target
+status, _, _ = method_request("PATCH", "/redirect/patch-safe", {"next": method_target})
+assert status == 400
+status, headers, _ = method_request("PATCH", "/redirect/patch-safe", {"next": "/dashboard"})
+assert status == 308 and headers.get("Location") == "http://localhost:8181/dashboard"
+
+status, headers, _ = method_request(
+    "DELETE", "/redirect/delete?" + urlencode({"next": method_target})
+)
+assert status == 303 and headers.get("Location") == method_target
+status, _, _ = method_request(
+    "DELETE", "/redirect/delete-safe?" + urlencode({"next": method_target})
+)
+assert status == 400
+status, headers, _ = method_request(
+    "DELETE", "/redirect/delete-safe?" + urlencode({"next": "/dashboard"})
+)
+assert status == 303 and headers.get("Location") == "http://localhost:8181/dashboard"
 
 node_target = "http:///localhost:8183/collect?case=compose-node"
 status, headers, _ = fetch(
