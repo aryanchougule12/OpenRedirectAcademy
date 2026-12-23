@@ -68,12 +68,12 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `safe-oauth-redirect-uri-exact` | safe | idp/python | oauth-authorization·exact-registered-uri |  |  | — (is a control) | live-sweep: 400 (no off-site Location) |
 | `safe-oidc-post-logout-allowlist` | safe | idp/python | oidc-logout·exact-registered-uri |  |  | — (is a control) | live-sweep: 400 (no off-site Location) |
 | `safe-oidc-post-logout-exact` | safe | idp/python | oidc-logout·exact-registered-uri |  |  | — (is a control) | live-sweep: 400 (no off-site Location) |
-| `oauth-redirect-uri` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-exact` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `oauth-redirect-uri-prefix` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `oauth-redirect-uri-substring` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `oauth-redirect-uri-wildcard` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live-sweep: 302 → https://evil.academy.example/collect?code=ACADEMY-OAUTH-CODE-bxF0DOIbs6AtN6B8Rz5Kwn1R&state=matrix-state |
+| `oauth-redirect-uri` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-exact` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=oauth&code=ACADEMY-DEMO-CODE-NOT-A-REAL-CREDENTIAL&state=demo-state |
+| `oauth-redirect-uri-prefix` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live (crafted payload): 302 → https://app.academy.example.attacker.test/collect?code=... |
+| `oauth-redirect-uri-substring` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live (crafted payload): 302 → https://login.attacker.test/app.academy.example/cb?code=... |
+| `oauth-redirect-uri-wildcard` | vuln | idp/python | oauth-authorization·location |  |  | `safe-oauth-redirect-uri-exact` | live (crafted payload): 302 → https://evilacademy.example/collect?code=... |
 | `oidc-post-logout-prefix` | vuln | idp/python | oidc-logout·location |  |  | `safe-oidc-post-logout-exact` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `oidc-post-logout-unvalidated` | vuln | idp/python | oidc-logout·location |  |  | `safe-oidc-post-logout-allowlist` | live-sweep: 302 → https://evil.academy.example/collect?state=matrix-state |
+| `oidc-post-logout-unvalidated` | vuln | idp/python | oidc-logout·location |  |  | `safe-oidc-post-logout-allowlist` | live (crafted payload): 302 → https://attacker.test/landing?state=repro-state |
 | `safe-java-exact-origin` | safe | java/java21 | query·exact-origin |  |  | — (is a control) | tests/test_framework_services.py (live java21) |
 | `safe-java-relative-resolve` | safe | java/java21 | query·validated-relative |  |  | — (is a control) | tests/test_framework_services.py (live java21) |
 | `java-uri-host-only` | vuln | java/java21 | query·location |  | Y | `safe-java-exact-origin` | tests/test_framework_services.py (live java21) |
@@ -139,7 +139,7 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `safe-window-open` | safe | portal/python | window-open·validated-relative |  |  | — (is a control) | live-sweep: 200 (no off-site Location) |
 | `auth-login` | vuln | portal/python | form·location |  |  | `safe-auth-login` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
 | `auth-logout` | vuln | portal/python | query·location |  |  | `safe-auth-logout` | live-sweep: 302 → https://evil.academy.example/collect |
-| `chain-three-hop` | vuln | portal/python | query·chain |  |  | `safe-chain` | live-sweep: 302 → /chain/hop-one?next=https%3A%2F%2Fevil.academy.example%2Fcollect |
+| `chain-three-hop` | vuln | portal/python | query·chain |  |  | `safe-chain` | live (crafted payload): 302 → /chain/hop-one?next=http%3A%2F%2Flocalhost%3A8183%2Fcollect%3Fcase%3Drelaystate |
 | `dom-fragment` | vuln | portal/python | fragment-to-dom·javascript | Y |  | `safe-dom-fragment` | browser-navigation (local Chromium run + CI browser job) |
 | `dom-js-assign` | vuln | portal/python | client-js·javascript | Y |  | `safe-js-sink` | browser-navigation (local Chromium run + CI browser job) |
 | `dom-js-href` | vuln | portal/python | client-js·javascript | Y |  | `safe-js-sink` | browser-navigation (local Chromium run + CI browser job) |
@@ -159,9 +159,9 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `param-out` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
 | `param-returnto` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
 | `param-target` | vuln | portal/python | query·location |  |  | `safe-alias-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
-| `py-urljoin-network-path` | vuln | portal/python | query·location |  |  | `safe-py-relative-join` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `py-urlsplit-host-only` | vuln | portal/python | query·location |  |  | `safe-py-exact-origin` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `saml-relay` | vuln | portal/python | query·location |  |  | `safe-saml-relay` | live-sweep: 302 → https://evil.academy.example/collect |
+| `py-urljoin-network-path` | vuln | portal/python | query·location |  |  | `safe-py-relative-join` | live (crafted payload): 302 → http://localhost:8183/collect?case=python-urljoin-network-path |
+| `py-urlsplit-host-only` | vuln | portal/python | query·location |  |  | `safe-py-exact-origin` | live (crafted payload): 302 → http://localhost:8183/collect?case=python-urlsplit-port |
+| `saml-relay` | vuln | portal/python | query·location |  |  | `safe-saml-relay` | live (crafted payload): 302 → http://localhost:8183/collect?case=relaystate |
 | `srv-301` | vuln | portal/python | query·location |  |  | `safe-status-fixed` | live-sweep: 301 → https://evil.academy.example/collect |
 | `srv-302` | vuln | portal/python | query·location |  |  | `safe-status-fixed` | live-sweep: 302 → https://evil.academy.example/collect |
 | `srv-303` | vuln | portal/python | query·location |  |  | `safe-status-fixed` | live-sweep: 303 → https://evil.academy.example/collect |
@@ -182,16 +182,16 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 | `srv-raw` | vuln | portal/python | query·location |  |  | `safe-allowlist` | live-sweep: 302 → https://evil.academy.example/collect |
 | `srv-referer` | vuln | portal/python | Referer·location |  |  | `safe-referer` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
 | `srv-refresh` | vuln | portal/python | query·refresh |  |  | `safe-refresh` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-control-strip` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-decode` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-host-suffix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-netloc-suffix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-numeric-ip` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-prefix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-regex` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-relative-slash` | vuln | portal/python | query·location | Y |  | `safe-validation-strict` | browser-navigation (local Chromium run + CI browser job) |
-| `weak-substring` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
-| `weak-unicode-dot` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | crafted-payload → committed live test (generic probe correctly 4xx/benign) |
+| `weak-control-strip` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=control |
+| `weak-decode` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=decode |
+| `weak-host-suffix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://evil.localhost:8183/collect?case=suffix |
+| `weak-netloc-suffix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://evil.localhost:8183/collect?case=suffix |
+| `weak-numeric-ip` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://2130706433:8183/collect?case=numeric-ip |
+| `weak-prefix` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://localhost:8181@localhost:8183/collect?case=prefix |
+| `weak-regex` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://evil.localhost:8183/collect?case=suffix |
+| `weak-relative-slash` | vuln | portal/python | query·location | Y |  | `safe-validation-strict` | live (crafted payload): 302 → /\localhost:8183/collect |
+| `weak-substring` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://localhost:8183/collect?allowed=localhost |
+| `weak-unicode-dot` | vuln | portal/python | query·location |  |  | `safe-validation-strict` | live (crafted payload): 302 → http://evil%E3%80%82localhost:8183/collect?case=unicode |
 | `safe-saml-relaystate-token` | safe | saml/python | query·opaque-token-allowlist |  |  | — (is a control) | live-sweep: 400 (no off-site Location) |
 | `safe-saml-sig-verify` | safe | saml/python | query·signed-message |  |  | — (is a control) | live-sweep: 403 (no off-site Location) |
 | `safe-saml-solicited` | safe | saml/python | query·request-state-binding |  |  | — (is a control) | live-sweep: 400 (no off-site Location) |
@@ -205,10 +205,11 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 
 ## Evidence-tier tally
 
-- live-sweep: **68**
+- live generic sweep: **64**
 - runtime live test: **48**
-- crafted-payload/committed-test: **31**
-- browser-navigation: **10**
+- live crafted-payload (captured here): **19**
+- crafted-payload → committed test: **17**
+- browser-navigation: **9**
 - CI-only (.NET): **4**
 
 ## Limitations
