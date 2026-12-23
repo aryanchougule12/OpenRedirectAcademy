@@ -170,6 +170,19 @@ def evaluate_results(
             }
         )
 
+    overall = _metrics(rows)
+    unmapped_confirmed = sum(
+        finding["classification"] == CONFIRMED for finding in unmapped
+    )
+    # Preserve mapped-only precision, but make the headline conservative:
+    # confirmed alerts without a ground-truth mapping are unverified positives.
+    overall["mapped_confirmed_precision"] = overall["confirmed_precision"]
+    overall["unmapped_confirmed_findings"] = unmapped_confirmed
+    overall["confirmed_precision"] = _ratio(
+        overall["true_positives"],
+        overall["true_positives"] + overall["false_positives"] + unmapped_confirmed,
+    )
+
     return {
         "report_schema_version": "1.0",
         "academy_version": "0.4.0",
@@ -182,7 +195,7 @@ def evaluate_results(
             "vulnerable": sum(case.expected == "vulnerable" for case in CASES),
             "safe": sum(case.expected == "safe" for case in CASES),
         },
-        "overall": _metrics(rows),
+        "overall": overall,
         "by_difficulty": _group_metrics(rows, "difficulty"),
         "by_family": _group_metrics(rows, "family_id"),
         "by_surface": _group_metrics(rows, "surface"),
@@ -220,7 +233,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         ("true_negatives", "True negatives"),
         ("candidate_vulnerable", "Vulnerable candidates"),
         ("candidate_safe", "Safe candidates"),
-        ("confirmed_precision", "Confirmed precision"),
+        ("confirmed_precision", "Confirmed precision (unmapped confirmed alerts penalized)"),
+        ("mapped_confirmed_precision", "Mapped-only confirmed precision"),
+        ("unmapped_confirmed_findings", "Unmapped confirmed findings"),
         ("confirmed_recall", "Confirmed recall"),
         ("candidate_inclusive_precision", "Candidate-inclusive precision"),
         ("candidate_inclusive_recall", "Candidate-inclusive recall"),

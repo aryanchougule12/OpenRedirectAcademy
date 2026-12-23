@@ -198,3 +198,25 @@ def test_build_interchange_rejects_malformed_documents():
         build_interchange({"findings": [{"method": "GET"}]})
     with pytest.raises(ValueError, match="profile must be either"):
         build_interchange({"profile": "prod", "findings": []})
+
+
+
+def test_unmapped_confirmed_findings_reduce_conservative_precision():
+    payload = {
+        "tool": "NoisyScanner",
+        "browser_enabled": True,
+        "findings": [
+            {"case_id": "srv-raw", "classification": "confirmed", "evidence": "real lab TP"},
+            *[
+                {"case_id": f"unmapped:GET:/noise-{index}", "classification": "confirmed"}
+                for index in range(10)
+            ],
+        ],
+    }
+    report = evaluate_results(payload, browser_enabled=True)
+    overall = report["overall"]
+    assert overall["true_positives"] == 1
+    assert overall["false_positives"] == 0
+    assert overall["unmapped_confirmed_findings"] == 10
+    assert overall["mapped_confirmed_precision"] == 1.0
+    assert overall["confirmed_precision"] == 0.0909
