@@ -150,7 +150,7 @@ Remediation and an independent re-verification pass were performed afterward
 | L1 XML entity expansion | RESOLVED | Live: DOCTYPE/ENTITY + oversized decoded input rejected before ElementTree |
 | L2 non-ASCII signature | RESOLVED | Live: non-ASCII signature → 403 (fails closed, no 500) |
 | L3 CI skip→fail | RESOLVED | Live: `ACADEMY_REQUIRE_RUNTIMES=1` turns a missing-runtime skip into `pytest.fail` |
-| L4 duplicate controls | OPEN (documented) | Confirmed still present (Go safe handlers / OAuth overlap); deferred to case-by-case validation, not silently closed |
+| L4 duplicate controls | CLOSED (intentional semantic reuse) | Independent catalogue review confirmed separate vulnerable behaviors/routes and OAuth match modes; shared strict controls remain mapped and tested. See `docs/SECURITY_RESOLUTION.md`. |
 | L5 Apache origin regex | RESOLVED | Origin interpolated via `re.escape` in the RewriteCond |
 | L6 over-broad browser tags | RESOLVED | Narrowed to the specific browser-only cases; HTTP-detectable cases no longer tagged |
 | L7 supply-chain pinning | RESOLVED | 8 GitHub Actions pinned to commit SHAs; 14 image `FROM`s pinned to digests; `python:3.13`→`3.12` aligned to the CI-tested matrix |
@@ -158,3 +158,4 @@ Remediation and an independent re-verification pass were performed afterward
 **Not independently re-verifiable in this environment:** M8 container runtime (Docker
 daemon down → CI-only), ASP.NET runtime cases (.NET 10 SDK absent → 3 local skips;
 CI provisions it). The new image-digest pins are validated by the CI Compose build.
+

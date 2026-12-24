@@ -37,8 +37,10 @@ check** on the Apache `enc-safe` control (reverting the fix reproduces the 302 o
 redirect and fails the test). Dispositions and evidence are in
 `docs/SECURITY_AUDIT.md` ("Resolution dispositions") and `docs/SECURITY_RESOLUTION.md`.
 Limitations carried forward honestly: SAML signing is a synthetic HMAC teaching aid
-(M2, PARTIAL), Docker Compose is validated **CI-only** here (no local daemon), and the
-duplicate-control cleanup (L4) is left OPEN for the case-by-case pass.
+(M2, PARTIAL), and Docker Compose is validated **CI-only** here (no local daemon).
+The catalogue review closed L4 as intentional semantic reuse: shared strict Go controls
+and OAuth match-mode controls preserve their distinct routes, recipes and vulnerable
+behaviors. See `docs/SECURITY_RESOLUTION.md`.
 
 ### Containerized deployment coverage
 
@@ -59,3 +61,4 @@ The wheel build now includes the new runtime assets and CI inspects the built wh
 ## Independence rule
 
 The Academy is the external target corpus. Do not tune expected labels around one scanner and do not report an Academy-only score as real-world accuracy. Preserve separate results for a scanner's own tests, the Academy, other labs and independent manual validation.
+

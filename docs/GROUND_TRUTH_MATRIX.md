@@ -35,7 +35,7 @@ Distinct `(origin,method,path,parameter)` signatures that map to >1 case: **4**.
 - `idp GET /oauth2/authorize redirect_uri` → oauth-redirect-uri-prefix, oauth-redirect-uri-substring, oauth-redirect-uri-wildcard, safe-oauth-redirect-uri-exact (OAuth match-mode variants — distinguished by the `match=` query selector)
 - `idp GET /oauth2/logout post_logout_redirect_uri` → oidc-post-logout-unvalidated, safe-oidc-post-logout-allowlist (OAuth match-mode variants — distinguished by the `match=` query selector)
 
-Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-relative` share a handler; `oauth-redirect-uri` vs `oauth-redirect-uri-prefix` overlap in origin. See docs/SECURITY_AUDIT.md.
+Reviewed overlaps (L4, closed as intentional semantic reuse): `safe-go-parse-authority` and `safe-go-relative` share a strict handler but retain distinct vulnerable behaviors, routes and tests. The OAuth cases use separate legacy and `/oauth2` implementations, with distinct prefix/substring/wildcard modes where applicable. Shared safe controls do not collapse the vulnerable case IDs or mappings. See `docs/SECURITY_RESOLUTION.md` for the disposition.
 
 ## Per-case matrix
 
@@ -220,3 +220,4 @@ Known documented overlaps (L4, left OPEN): `safe-go-parse-authority`/`safe-go-re
 - The next deepening step is to capture the exact crafted request/response per crafted-payload
   case into this matrix (harvesting the payloads already encoded in the live suite).
 - ASP.NET cases are CI-only in this environment; Docker Compose deployment is CI-only (no local daemon).
+

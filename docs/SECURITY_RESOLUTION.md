@@ -79,8 +79,16 @@ Full disposition table: see `docs/SECURITY_AUDIT.md` → "Resolution disposition
   confirmed statically for all 13 published ports; the container runtime, health
   checks and restart recovery are validated by the CI Compose job. Minor: the
   `nginx-proxy`, `aspnet-parser` and `spring-parser` services lack a Compose-level
-  `healthcheck` (the smoke script still polls every `/health` endpoint).
-- **L4** is left **OPEN** (documented), not silently resolved.
+  `healthcheck` (the smoke script still polls every `/health` endpoint). Apache's
+  `apache-proxy` service also has no Compose-level healthcheck; this distinction is
+  reflected by the smoke script's endpoint polling.
+- **L4** is **CLOSED — intentional semantic reuse**. `safe-go-parse-authority` and
+  `safe-go-relative` share a strict relative-path handler while exercising distinct
+  vulnerable parser behaviors and retaining separate routes, recipes, IDs and tests.
+  The OAuth examples also retain distinct legacy `/authorize` and mounted
+  `/oauth2/authorize?match=...` implementations; the latter's prefix, substring and
+  wildcard modes are separate cases with one exact-match control. These overlaps do
+  not invalidate the labels or mappings, so all 161 cases remain in the catalogue.
 
 ## Partially resolved / explicit limitations
 
@@ -94,7 +102,7 @@ This does **not** implement production SAML cryptography. The fixture still uses
 
 The audit's structural manifest checks remain useful, but the catalogue still requires broader independent behavioral verification. The 161-case count and green CI do not establish that all 161 vulnerable/safe classifications have been independently validated against actual runtime/browser behavior. The next benchmark-readiness step is a case-by-case evidence matrix recording the vulnerable response/behavior, secure counterpart behavior, runtime/browser requirement and reproducible evidence.
 
-The audit also identified near-overlapping safe controls (including Go and OAuth examples) and interchange fields that are not currently preserved by every adapter path. Those are not silently marked resolved here; review them as part of the independent case-by-case validation and adapter-format expansion.
+The audit also identified near-overlapping safe controls (including Go and OAuth examples). Independent catalogue review confirmed these are deliberate semantic reuse and distinct match modes, as recorded under L4 above. Interchange fields that are not currently preserved by every adapter path remain separate adapter-format work.
 
 ## Validation record
 
@@ -120,4 +128,25 @@ four jobs successful — `test (3.11)`, `test (3.12)`, `browser-integration` and
 `compose-integration`. The `compose-integration` job building successfully confirms
 the L7 image-digest pins resolve and build (first real exercise of those digests).
 
+### Current branch-tip check
+
+The current branch tip is `f3297f4f81a2f083b13be6a09e1552393f47a78e`. GitHub Actions
+run [#40](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51411880080)
+completed successfully on that exact SHA. Its four successful jobs were `test (3.11)`,
+`test (3.12)`, `browser-integration` and `compose-integration`. This establishes CI
+verification for the branch tip; it does not establish a local Docker run or a clean
+wheel installation in this review environment.
+
+The job logs show **143 passed, 12 deselected** in each Python matrix job;
+**12 passed, 143 deselected** in the browser job; and a successful Compose smoke
+run reporting all 13 health endpoints healthy across all 10 containers, vulnerable
+and safe fixture probes, and restart recovery.
+
+An independent static review confirmed the current H1/H3/SAML mitigations and the
+documented protocol limits. M2 remains partially resolved because the synthetic SAML
+signature is HMAC rather than XML-DSig. M8 remains CI-verified only: local Docker was
+unavailable. CI's Compose smoke script polls all 13 HTTP endpoints; Compose-level
+healthchecks are not configured on every individual service.
+
 **Scope boundary:** all work is confined to the OpenRedirectAcademy integration branch. `main` and the separate Redirectible scanner were not modified; no pull request was created.
+

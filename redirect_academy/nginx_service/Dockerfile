@@ -1,9 +1,7 @@
 # Loopback-only nginx 1.24 reverse-proxy fixture for the redirect lab.
 #
-# NOTE: This image is UNVERIFIED in the development environment because no Docker
-# daemon is available here. The pytest suite does not need Docker; it runs its
-# own nginx instance directly (see tests/test_nginx_service.py). Build/run of
-# this image should be validated during CI/compose integration.
+# The Compose integration job builds and exercises this image. Local Docker
+# verification still depends on a Docker-capable environment.
 FROM nginx:1.24@sha256:f6daac2445b0ce70e64d77442ccf62839f3f1b4c24bf6746a857eff014e798c8
 
 # Replace the stock config with our rendered-at-start template.
@@ -20,3 +18,4 @@ ENV NGINX_PREFIX=/tmp/academy-nginx \
 
 EXPOSE 8189
 ENTRYPOINT ["/usr/local/bin/academy-nginx-entrypoint.sh"]
+

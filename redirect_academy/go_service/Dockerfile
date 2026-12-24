@@ -1,7 +1,7 @@
 # Multi-stage build for the Go net/http redirect fixture.
 # The module uses only the Go standard library, so the build needs no network
-# access beyond the base image. UNVERIFIED: no Docker daemon was available in
-# the development environment to build or run this image.
+# access beyond the base image. The Compose integration job builds and exercises
+# this image; local Docker verification requires a Docker-capable environment.
 FROM golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS build
 WORKDIR /src
 COPY redirect_academy/go_service/go.mod ./
@@ -17,3 +17,4 @@ EXPOSE 8191
 # Health: `goservice --check` performs an HTTP GET of /health and exits non-zero
 # on failure (usable as a compose healthcheck test).
 ENTRYPOINT ["./goservice"]
+

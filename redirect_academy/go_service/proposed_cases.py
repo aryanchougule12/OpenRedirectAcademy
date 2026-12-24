@@ -1,7 +1,9 @@
-"""Proposed ground-truth entries for the Go net/http redirect fixture.
+"""Historical source notes for the Go net/http redirect fixture cases.
 
-This module is a DELIVERABLE for the integration stage, not a live import of the
-shared manifest. The integrator appends these entries to
+The live catalogue is maintained in the shared manifest. This module is not
+imported by the application and its examples are not the authoritative cases.
+Earlier integration instructions to append these entries are superseded by
+current manifest and Compose wiring. The integrator originally appended entries to
 ``redirect_academy/manifest.py`` (the ``CASES`` tuple and ``_CONTROL_PAIRS``
 dict). Nothing here edits a shared file.
 
@@ -182,3 +184,4 @@ if __name__ == "__main__":
     assert {c["case_id"] for c in vuln} == set(PROPOSED_CONTROL_PAIRS)
     assert all(v in {c["case_id"] for c in safe} for v in PROPOSED_CONTROL_PAIRS.values())
     print("control pairs consistent")
+

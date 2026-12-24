@@ -84,10 +84,11 @@ The script is intentionally strict. It reports missing toolchains together and f
 
 Do not tag `v0.4.0` until:
 
-1. All three GitHub Actions jobs pass.
+1. All four GitHub Actions jobs pass: the Python 3.11 and 3.12 matrix entries, browser integration, and Compose integration.
 2. Python 3.11/3.12, .NET 10, Spring Boot, Ruff, and real-browser tests execute without unexpected skips.
 3. Docker Compose startup, health, loopback publication, route checks, and restart recovery pass.
-4. The final wheel installs outside the source checkout and exports the 105-case manifest.
+4. The final wheel installs outside the source checkout and exports the 161-case manifest.
 5. The final commit diff and release notes are reviewed.
 
 Only then tag and publish the source/wheel. Keep the version at `0.4.0` while it remains a candidate.
+

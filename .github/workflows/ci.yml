@@ -61,6 +61,10 @@ jobs:
 
           wheel = next(Path('dist').glob('*.whl'))
           required = {
+              "node_service": ("server.cjs", "Dockerfile"),
+              "java_service": ("RedirectParserServer.java", "Dockerfile"),
+              "aspnet_service": ("Academy.AspNet.csproj", "Program.cs", "Dockerfile"),
+              "spring_service": ("pom.xml", "Dockerfile", "src/main/java/academy/spring/AcademyApplication.java", "src/main/resources/application.properties"),
               "nginx_service": ("nginx.conf.template", "entrypoint.sh", "Dockerfile"),
               "apache_service": ("Dockerfile",),
               "go_service": ("go.mod", "main.go", "Dockerfile"),
@@ -74,6 +78,20 @@ jobs:
                   path = f"redirect_academy/{package}/{filename}"
                   assert path in packaged, f"wheel is missing {path}"
           print(f'Wheel runtime assets verified: {wheel.name}')
+          PY
+      - name: Install wheel in a clean environment and export the manifest
+        run: |
+          python -m venv "$RUNNER_TEMP/academy-wheel-venv"
+          "$RUNNER_TEMP/academy-wheel-venv/bin/python" -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/academy-wheel-venv/bin/redirect-academy" manifest > manifest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path('manifest.json').read_text(encoding='utf-8'))
+          assert (manifest['total'], manifest['vulnerable'], manifest['safe']) == (161, 92, 69)
+          print('Clean wheel install exported the 161-case manifest.')
           PY
       - name: Upload wheel artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -112,3 +130,4 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify Docker Compose stack, loopback bindings and restart recovery
         run: bash scripts/compose_smoke.sh
+
