@@ -130,17 +130,25 @@ the L7 image-digest pins resolve and build (first real exercise of those digests
 
 ### Current branch-tip check
 
-The current branch tip is `f3297f4f81a2f083b13be6a09e1552393f47a78e`. GitHub Actions
-run [#40](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51411880080)
+The current code branch tip is `ebab15cd95dffc33fc3db12ec7554ad4c0f5e9a1`. GitHub Actions
+run [#43](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523028552)
 completed successfully on that exact SHA. Its four successful jobs were `test (3.11)`,
 `test (3.12)`, `browser-integration` and `compose-integration`. This establishes CI
-verification for the branch tip; it does not establish a local Docker run or a clean
-wheel installation in this review environment.
+verification for the branch tip; Docker remains CI-only in this review environment.
+The wheel was also installed locally in a separate virtual environment.
 
-The job logs show **143 passed, 12 deselected** in each Python matrix job;
-**12 passed, 143 deselected** in the browser job; and a successful Compose smoke
+The job logs show **143 passed, 14 deselected** in each Python matrix job;
+**14 passed, 143 deselected** in the browser job; and a successful Compose smoke
 run reporting all 13 health endpoints healthy across all 10 containers, vulnerable
-and safe fixture probes, and restart recovery.
+and safe fixture probes, and restart recovery. Both Python jobs also verified all
+listed runtime files in the wheel, installed the wheel in a fresh virtual environment,
+and ran its installed CLI to confirm the 161/92/69 manifest.
+
+Run #42 exposed a flaky browser assertion where a later `/favicon.ico` sink event
+could follow the expected `/` navigation. The test now checks the controlled sink's
+navigation and accepts later favicon traffic; the independent testing reviewer
+confirmed that the assertion still proves the redirect. Run #43 passed the browser
+suite with 14 tests.
 
 An independent static review confirmed the current H1/H3/SAML mitigations and the
 documented protocol limits. M2 remains partially resolved because the synthetic SAML

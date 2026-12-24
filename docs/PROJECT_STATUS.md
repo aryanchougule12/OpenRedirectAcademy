@@ -48,7 +48,9 @@ The Compose project now runs **10 containers**: the Academy application, Node.js
 
 The new nginx, Apache, Go and PHP fixtures are tested both against real runtimes in the Python CI jobs and as containers in Compose. The SAML fixture is likewise tested in the Python job and as its own container. A successful Compose job is the deployment-level validation; the Python job is the process-level runtime validation.
 
-The wheel build now includes the new runtime assets and CI inspects the built wheel archive to verify the NGINX template/entrypoint, Apache Dockerfile, Go source/module/Dockerfile, PHP router/Dockerfile and SAML Dockerfile are present. The package remains version `0.4.0`; no new release tag has been created.
+At commit `ebab15cd95dffc33fc3db12ec7554ad4c0f5e9a1`, Actions run [#43](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523028552) passed all four jobs. Each Python version reported **143 passed, 14 deselected** and verified a fresh wheel installation plus the 161/92/69 manifest. Browser integration reported **14 passed, 143 deselected**. Compose reported all 13 endpoints healthy across all ten containers, with fixture and restart checks passing. Docker verification remains CI-only in this review environment.
+
+CI checks the wheel for runtime assets across all nine sidecar families, then installs it in a fresh virtual environment outside the checkout and runs the installed CLI to verify the manifest. The package remains version `0.4.0`; no new release tag has been created.
 
 ## Remaining work
 
