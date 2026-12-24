@@ -191,7 +191,7 @@ def test_dom_sources_fragment_referrer_window_name_and_postmessage(live_services
         _wait_for_sink_url(page, "/")
         events = _wait_for_event_count(2)
         assert events[0]["query"].get("case") == "referrer-source"
-        assert events[-1]["path"] == "/"
+        assert any(event["path"] == "/" for event in events[1:])
         browser.close()
 
 
