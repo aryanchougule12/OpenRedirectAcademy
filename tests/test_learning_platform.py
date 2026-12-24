@@ -29,7 +29,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from runtime_support import skip_or_fail_missing_runtime
+from runtime_support import launch_chromium, skip_or_fail_missing_runtime
 
 # The manifest is the private ground truth. It is imported ONLY in this test
 # module (never by learning.py) so the assertions below can prove that none of
@@ -213,22 +213,6 @@ def _serve_html(html: str):
         server.server_close()
 
 
-def _launch_chromium(playwright):
-    errors: list[str] = []
-    candidates = [None, "/opt/pw-browsers/chromium", "/usr/bin/chromium"]
-    for executable in candidates:
-        if executable is not None and not Path(executable).exists():
-            continue
-        try:
-            kwargs = {"headless": True, "args": ["--no-sandbox", "--headless"]}
-            if executable is not None:
-                kwargs["executable_path"] = executable
-            return playwright.chromium.launch(**kwargs)
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"{executable or 'bundled'}: {type(exc).__name__}")
-    skip_or_fail_missing_runtime(f"Chromium could not be launched here: {'; '.join(errors)}")
-
-
 @pytest.mark.browser
 def test_browser_self_grading_persists_and_page_does_not_leak_ground_truth():
     try:
@@ -240,7 +224,7 @@ def test_browser_self_grading_persists_and_page_does_not_leak_ground_truth():
     case_ids = [case.case_id for case in manifest.CASES]
 
     with sync_playwright() as p:
-        browser = _launch_chromium(p)
+        browser = launch_chromium(p)
         try:
             with _serve_html(html) as url:
                 page = browser.new_page()
@@ -291,3 +275,4 @@ def test_browser_self_grading_persists_and_page_does_not_leak_ground_truth():
                 assert json.loads(dumped) is not None
         finally:
             browser.close()
+

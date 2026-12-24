@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 import httpx
 import pytest
-from runtime_support import skip_or_fail_missing_runtime
+from runtime_support import launch_chromium, skip_or_fail_missing_runtime
 
 pytestmark = pytest.mark.browser
 PORTAL = "http://127.0.0.1:8181"
@@ -25,19 +24,44 @@ def _playwright():
 
 
 def _launch_browser(playwright):
-    errors = []
-    candidates = [None, "/usr/bin/chromium", "/usr/bin/chromium-browser"]
-    for executable in candidates:
-        if executable is not None and not Path(executable).exists():
-            continue
-        try:
-            kwargs = {"headless": True, "args": ["--no-sandbox", "--host-resolver-rules=MAP *.localhost 127.0.0.1,EXCLUDE localhost"]}
-            if executable is not None:
-                kwargs["executable_path"] = executable
-            return playwright.chromium.launch(**kwargs)
-        except Exception as exc:
-            errors.append(type(exc).__name__)
-    skip_or_fail_missing_runtime(f"Chromium is not installed: {', '.join(errors)}")
+    return launch_chromium(
+        playwright,
+        args=["--host-resolver-rules=MAP *.localhost 127.0.0.1,EXCLUDE localhost"],
+    )
+
+
+def test_browser_launcher_uses_playwright_configured_executable(tmp_path, monkeypatch):
+    executable = tmp_path / "chromium"
+    executable.write_text("test executable", encoding="utf-8")
+    calls = []
+
+    class Chromium:
+        executable_path = str(executable)
+
+        @staticmethod
+        def launch(**kwargs):
+            calls.append(kwargs)
+            return "browser"
+
+    monkeypatch.setattr("runtime_support.shutil.which", lambda _name: None)
+    assert _launch_browser(type("Playwright", (), {"chromium": Chromium})()) == "browser"
+    assert calls[0]["executable_path"] == str(executable)
+
+
+def test_browser_launcher_fails_when_found_executable_cannot_launch(tmp_path, monkeypatch):
+    executable = tmp_path / "chromium"
+    executable.write_text("test executable", encoding="utf-8")
+
+    class Chromium:
+        executable_path = str(executable)
+
+        @staticmethod
+        def launch(**_kwargs):
+            raise RuntimeError("invalid browser configuration")
+
+    monkeypatch.setattr("runtime_support.shutil.which", lambda _name: None)
+    with pytest.raises(pytest.fail.Exception, match="found but could not launch"):
+        _launch_browser(type("Playwright", (), {"chromium": Chromium})())
 
 
 def _goto(page, url: str, **kwargs):
@@ -410,3 +434,4 @@ def test_safe_refresh_and_meta_redirects_stay_same_origin(live_services):
         events = httpx.get(f"{ATTACKER}/events.json", timeout=2).json()["events"]
         assert not any(event["query"].get("case") in {"safe-refresh", "safe-meta"} for event in events)
         browser.close()
+
