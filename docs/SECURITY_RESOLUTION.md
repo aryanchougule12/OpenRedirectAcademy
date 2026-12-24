@@ -149,4 +149,3 @@ unavailable. CI's Compose smoke script polls all 13 HTTP endpoints; Compose-leve
 healthchecks are not configured on every individual service.
 
 **Scope boundary:** all work is confined to the OpenRedirectAcademy integration branch. `main` and the separate Redirectible scanner were not modified; no pull request was created.
-

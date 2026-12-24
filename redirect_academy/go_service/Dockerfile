@@ -17,4 +17,3 @@ EXPOSE 8191
 # Health: `goservice --check` performs an HTTP GET of /health and exits non-zero
 # on failure (usable as a compose healthcheck test).
 ENTRYPOINT ["./goservice"]
-

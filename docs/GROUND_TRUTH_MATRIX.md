@@ -220,4 +220,3 @@ Reviewed overlaps (L4, closed as intentional semantic reuse): `safe-go-parse-aut
 - The next deepening step is to capture the exact crafted request/response per crafted-payload
   case into this matrix (harvesting the payloads already encoded in the live suite).
 - ASP.NET cases are CI-only in this environment; Docker Compose deployment is CI-only (no local daemon).
-

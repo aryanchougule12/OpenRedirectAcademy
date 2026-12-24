@@ -434,4 +434,3 @@ def test_safe_refresh_and_meta_redirects_stay_same_origin(live_services):
         events = httpx.get(f"{ATTACKER}/events.json", timeout=2).json()["events"]
         assert not any(event["query"].get("case") in {"safe-refresh", "safe-meta"} for event in events)
         browser.close()
-

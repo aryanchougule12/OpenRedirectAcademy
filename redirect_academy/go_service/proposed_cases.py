@@ -184,4 +184,3 @@ if __name__ == "__main__":
     assert {c["case_id"] for c in vuln} == set(PROPOSED_CONTROL_PAIRS)
     assert all(v in {c["case_id"] for c in safe} for v in PROPOSED_CONTROL_PAIRS.values())
     print("control pairs consistent")
-

@@ -18,4 +18,3 @@ ENV NGINX_PREFIX=/tmp/academy-nginx \
 
 EXPOSE 8189
 ENTRYPOINT ["/usr/local/bin/academy-nginx-entrypoint.sh"]
-

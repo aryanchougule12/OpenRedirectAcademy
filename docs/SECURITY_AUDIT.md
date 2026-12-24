@@ -158,4 +158,3 @@ Remediation and an independent re-verification pass were performed afterward
 **Not independently re-verifiable in this environment:** M8 container runtime (Docker
 daemon down → CI-only), ASP.NET runtime cases (.NET 10 SDK absent → 3 local skips;
 CI provisions it). The new image-digest pins are validated by the CI Compose build.
-

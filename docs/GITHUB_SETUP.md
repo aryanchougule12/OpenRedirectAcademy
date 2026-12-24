@@ -91,4 +91,3 @@ Do not tag `v0.4.0` until:
 5. The final commit diff and release notes are reviewed.
 
 Only then tag and publish the source/wheel. Keep the version at `0.4.0` while it remains a candidate.
-

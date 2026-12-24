@@ -61,4 +61,3 @@ The wheel build now includes the new runtime assets and CI inspects the built wh
 ## Independence rule
 
 The Academy is the external target corpus. Do not tune expected labels around one scanner and do not report an Academy-only score as real-world accuracy. Preserve separate results for a scanner's own tests, the Academy, other labs and independent manual validation.
-

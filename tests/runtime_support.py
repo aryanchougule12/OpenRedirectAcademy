@@ -43,4 +43,3 @@ def launch_chromium(playwright, *, args: list[str] | None = None):
         except Exception as exc:
             errors.append(f"{executable}: {type(exc).__name__}: {exc}")
     pytest.fail("Chromium executable was found but could not launch: " + "; ".join(errors))
-

@@ -275,4 +275,3 @@ def test_browser_self_grading_persists_and_page_does_not_leak_ground_truth():
                 assert json.loads(dumped) is not None
         finally:
             browser.close()
-

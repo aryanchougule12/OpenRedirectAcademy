@@ -26,4 +26,3 @@ HEALTHCHECK --interval=10s --timeout=5s --retries=5 --start-period=5s \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8190/health', timeout=2).read()"
 
 CMD ["python", "-m", "redirect_academy.apache_service.launcher"]
-

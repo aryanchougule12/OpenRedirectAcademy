@@ -298,4 +298,3 @@ The Spring sidecar (`http://localhost:8188`) is a real Spring Boot 4.2.1 MVC app
 | `/framework/spring/relative-safe` | Rejects authority-bearing references and verifies the normalized single-rooted path | Safe: rejects network-path authority replacement and accepts `/dashboard` |
 
 The routes use Spring MVC controller mappings and Spring `ResponseEntity` redirect responses. Build with `mvn -f redirect_academy/spring_service/pom.xml package` or use Docker Compose. Both new runtime families are separate from the Python portal and from its server-side fetch allowlist.
-
