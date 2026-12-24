@@ -13,12 +13,14 @@ pairing, and the evidence source for the observed behaviour.
 - **crafted-payload → committed live test** — the vulnerability requires a *case-specific*
   bypass string (prefix/substring/suffix/decode, header/cookie surface, OAuth prefix-match).
   A generic probe is correctly rejected; the authoritative crafted payload is exercised by the
-  committed live suite, which this review ran green (140 passed, 3 .NET skips).
+  committed live suite. The latest final review CI run (#44) reported 143 passed in each
+  Python version job, with required runtimes provisioned.
 - **runtime live test** — exercised against a real language runtime fixture (go/php/nginx/
   apache/node/java/spring) in the Python CI jobs and locally where the toolchain is present.
 - **browser-navigation** — effect is browser-only (WHATWG parsing / DOM); evidenced by the
-  Chromium suite (local run + CI browser job).
-- **CI-only** — ASP.NET Core cases; .NET 10 SDK is not installed in this review environment.
+  Chromium suite, including the latest run #44 (14 passed).
+- **CI-only** — ASP.NET Core cases; those runtimes are exercised in CI but not on this
+  Windows review host, which has no .NET 10 SDK.
 
 ## Summary
 

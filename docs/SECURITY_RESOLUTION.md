@@ -2,8 +2,7 @@
 
 **Audit baseline:** `docs/SECURITY_AUDIT.md`  
 **Resolution branch:** `claude/youthful-euler-la8tic`  
-**Validated code commit:** `07e513350332f751ac3371d3c63a11153fa22683`  
-**CI:** [Run #33 — all four jobs successful](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51397001757)
+**Historical validation record:** commit `07e513350332f751ac3371d3c63a11153fa22683`, CI run #33. Current verification is recorded below.
 
 This document records the resolution work performed after the eight-agent read-only audit. It does not replace the original audit report, which remains the historical record of findings and reproduction evidence.
 
@@ -100,7 +99,7 @@ This does **not** implement production SAML cryptography. The fixture still uses
 
 ### Remaining accuracy work
 
-The audit's structural manifest checks remain useful, but the catalogue still requires broader independent behavioral verification. The 161-case count and green CI do not establish that all 161 vulnerable/safe classifications have been independently validated against actual runtime/browser behavior. The next benchmark-readiness step is a case-by-case evidence matrix recording the vulnerable response/behavior, secure counterpart behavior, runtime/browser requirement and reproducible evidence.
+The case-by-case evidence matrix now records all 161 declared classifications, control mappings, runtime/browser needs and evidence references. It does not claim 161 newly captured raw responses: evidence includes live sweeps, crafted-payload tests, runtime tests, browser navigation, and CI-only runtime evidence. Further direct capture of cases currently supported by committed tests remains useful benchmark work, but the evidence tiers are stated separately and are not added as if they were raw captures.
 
 The audit also identified near-overlapping safe controls (including Go and OAuth examples). Independent catalogue review confirmed these are deliberate semantic reuse and distinct match modes, as recorded under L4 above. Interchange fields that are not currently preserved by every adapter path remain separate adapter-format work.
 
@@ -130,14 +129,16 @@ the L7 image-digest pins resolve and build (first real exercise of those digests
 
 ### Current branch-tip check
 
-The current code branch tip is `ebab15cd95dffc33fc3db12ec7554ad4c0f5e9a1`. GitHub Actions
-run [#43](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523028552)
-completed successfully on that exact SHA. Its four successful jobs were `test (3.11)`,
+Implementation commit `ebab15cd95dffc33fc3db12ec7554ad4c0f5e9a1` was verified by GitHub
+Actions [run #43](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523028552).
+Commit `ebc77fcfac6a6ed5ea3a22c3c4df525d725ced79` was verified by
+[run #44](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523815716).
+Both runs completed with four successful jobs: `test (3.11)`,
 `test (3.12)`, `browser-integration` and `compose-integration`. This establishes CI
 verification for the branch tip; Docker remains CI-only in this review environment.
 The wheel was also installed locally in a separate virtual environment.
 
-The job logs show **143 passed, 14 deselected** in each Python matrix job;
+Run #44 logs show **143 passed, 14 deselected** in each Python matrix job;
 **14 passed, 143 deselected** in the browser job; and a successful Compose smoke
 run reporting all 13 health endpoints healthy across all 10 containers, vulnerable
 and safe fixture probes, and restart recovery. Both Python jobs also verified all
