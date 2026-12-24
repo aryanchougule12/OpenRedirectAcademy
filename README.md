@@ -44,6 +44,11 @@ The expanded catalogue contains **161 labelled cases**: 92 intentionally vulnera
 
 ## Install on Kali Linux
 
+The documented and fully tested environment is Linux (Kali/Debian locally and Ubuntu
+GitHub Actions runners). Windows is not currently a supported full-suite platform:
+the Apache integration tests depend on Unix-only Python modules, and the setup examples
+below use POSIX shell commands. The project has not been validated on Windows.
+
 Python 3.11 or newer is required for the four Python services. Node.js 22 or newer and JDK 21 or newer are required for the Node.js and Java parser families. The framework families use the .NET 10 SDK/runtime and Maven with JDK 21 for Spring Boot 4.2.1. These sidecars can be skipped in a minimal local environment without those toolchains; CI and Docker builds provide them. The Node sidecar uses only built-in Node modules; no npm dependencies are needed.
 
 ```bash
@@ -298,3 +303,4 @@ The Spring sidecar (`http://localhost:8188`) is a real Spring Boot 4.2.1 MVC app
 | `/framework/spring/relative-safe` | Rejects authority-bearing references and verifies the normalized single-rooted path | Safe: rejects network-path authority replacement and accepts `/dashboard` |
 
 The routes use Spring MVC controller mappings and Spring `ResponseEntity` redirect responses. Build with `mvn -f redirect_academy/spring_service/pom.xml package` or use Docker Compose. Both new runtime families are separate from the Python portal and from its server-side fetch allowlist.
+

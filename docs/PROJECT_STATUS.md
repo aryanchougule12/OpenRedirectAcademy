@@ -48,7 +48,7 @@ The Compose project now runs **10 containers**: the Academy application, Node.js
 
 The new nginx, Apache, Go and PHP fixtures are tested both against real runtimes in the Python CI jobs and as containers in Compose. The SAML fixture is likewise tested in the Python job and as its own container. A successful Compose job is the deployment-level validation; the Python job is the process-level runtime validation.
 
-At commit `ebab15cd95dffc33fc3db12ec7554ad4c0f5e9a1`, Actions run [#43](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523028552) passed all four jobs. Each Python version reported **143 passed, 14 deselected** and verified a fresh wheel installation plus the 161/92/69 manifest. Browser integration reported **14 passed, 143 deselected**. Compose reported all 13 endpoints healthy across all ten containers, with fixture and restart checks passing. Docker verification remains CI-only in this review environment.
+At commit `bccc447746354783a75966853512cc8395a7e0b2`, Actions run [#45](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51524571477) passed all four jobs. Each Python version reported **143 passed, 14 deselected** and verified a fresh wheel installation plus the 161/92/69 manifest. Browser integration reported **14 passed, 143 deselected**. Compose reported all 13 endpoints healthy across all ten containers, with fixture and restart checks passing. Docker verification remains CI-only in this review environment.
 
 CI checks the wheel for runtime assets across all nine sidecar families, then installs it in a fresh virtual environment outside the checkout and runs the installed CLI to verify the manifest. The package remains version `0.4.0`; no new release tag has been created.
 
@@ -57,9 +57,10 @@ CI checks the wheel for runtime assets across all nine sidecar families, then in
 1. Complete independent behavioral verification across the full 161-case catalogue. CI passing means the implemented regressions pass; it does not by itself prove every expected vulnerable/safe classification is correct. Record reproducible evidence for each case and its secure counterpart, and keep any unsupported browser/runtime cases out of the applicable denominator.
 2. Expand protocol realism only where explicitly scoped: a real OIDC session/logout lifecycle and production-grade SAML XML-DSig, asymmetric signing/certificate validation, assertion validation and request-state binding remain out of scope.
 3. Broaden the scanner-import adapter's supported third-party export formats as needed. The adapter maps imported findings to Academy case IDs and feeds the evaluator; it is not a scanner launcher.
-4. Supply-chain pinning is **done** (Phase-2): all GitHub Actions are pinned to commit SHAs, all container base images to `tag@sha256:` digests, and the stray `python:3.13` images aligned to the CI-tested `3.12`. Still open: OS packages installed inside CI (`apt-get install nginx apache2`) and the `shivammathur/setup-php` toolchain install remain on upstream repositories; the `go 1.27` floor is intentionally sourced from `go-version-file`.
+4. Container base images remain pinned to `tag@sha256:` digests. CI OS packages (`apt-get install nginx apache2`) and the `shivammathur/setup-php` toolchain install remain sourced from upstream repositories; the `go 1.27` floor is intentionally sourced from `go-version-file`. The prior workflow's SHA-pinned Node 20 actions were upgraded in the current hardening change to verified Node 24 action revisions; a fresh CI run is required to validate those upgrades.
 5. After the independent validation and release gates are complete, decide on a package version bump and release tag (currently `0.4.0`).
 
 ## Independence rule
 
 The Academy is the external target corpus. Do not tune expected labels around one scanner and do not report an Academy-only score as real-world accuracy. Preserve separate results for a scanner's own tests, the Academy, other labs and independent manual validation.
+

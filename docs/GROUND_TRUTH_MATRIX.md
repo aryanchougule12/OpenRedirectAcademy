@@ -13,12 +13,12 @@ pairing, and the evidence source for the observed behaviour.
 - **crafted-payload → committed live test** — the vulnerability requires a *case-specific*
   bypass string (prefix/substring/suffix/decode, header/cookie surface, OAuth prefix-match).
   A generic probe is correctly rejected; the authoritative crafted payload is exercised by the
-  committed live suite. The latest final review CI run (#44) reported 143 passed in each
+  committed live suite. The latest final review CI run (#45) reported 143 passed in each
   Python version job, with required runtimes provisioned.
 - **runtime live test** — exercised against a real language runtime fixture (go/php/nginx/
   apache/node/java/spring) in the Python CI jobs and locally where the toolchain is present.
 - **browser-navigation** — effect is browser-only (WHATWG parsing / DOM); evidenced by the
-  Chromium suite, including the latest run #44 (14 passed).
+  Chromium suite, including the latest run #45 (14 passed).
 - **CI-only** — ASP.NET Core cases; those runtimes are exercised in CI but not on this
   Windows review host, which has no .NET 10 SDK.
 
@@ -214,11 +214,22 @@ Reviewed overlaps (L4, closed as intentional semantic reuse): `safe-go-parse-aut
 - CI-only (.NET): **4**
 - crafted-payload → committed test: **2**
 
+The two cases in the final tier are `saml-sig-skip` and `saml-unsolicited`. Their
+committed live tests are `tests/test_saml.py::test_vulnerable_unsigned_response_redirects_to_forged_destination`
+and `tests/test_saml.py::test_vulnerable_binding_accepts_unsolicited_response`, with
+paired secure checks for signature verification and request-state binding. At this
+checkpoint, these two cases are test-backed, not separately recorded raw HTTP captures.
+The local review host is Windows; the complete Python suite is not currently portable
+there because the Apache service tests import Unix-only `grp` and `pwd` modules.
+The supported and CI-tested full-suite environment is Linux.
+
 ## Limitations
 
 - `live-sweep` uses a single generic attacker destination; it positively confirms off-site
   redirection for host-agnostic cases but does not itself craft every case-specific bypass —
   those are covered by the committed live tests (crafted-payload tier).
-- The next deepening step is to capture the exact crafted request/response per crafted-payload
-  case into this matrix (harvesting the payloads already encoded in the live suite).
+- Crafted-payload cases are covered by committed runtime tests; the two SAML cases above
+  still lack a separately archived raw request/response record. Do not count those tests
+  as new direct captures.
 - ASP.NET cases are CI-only in this environment; Docker Compose deployment is CI-only (no local daemon).
+
