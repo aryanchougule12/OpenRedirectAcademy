@@ -135,12 +135,14 @@ Commit `ebc77fcfac6a6ed5ea3a22c3c4df525d725ced79` was verified by
 [run #44](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51523815716).
 The current branch tip `bccc447746354783a75966853512cc8395a7e0b2` was verified by
 [run #45](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51524571477).
-All three runs completed with four successful jobs: `test (3.11)`,
+The workflow hardening commit `ad10c7fe48d64138ab48a7a7de2fd8fdd2f0ede5` was verified by
+[run #46](https://github.com/aryanchougule12/OpenRedirectAcademy/actions/runs/51535187260).
+All four jobs in each run completed successfully: `test (3.11)`,
 `test (3.12)`, `browser-integration` and `compose-integration`. This establishes CI
 verification for the branch tip; Docker remains CI-only in this review environment.
 The wheel was also installed locally in a separate virtual environment.
 
-Run #45 logs show **143 passed, 14 deselected** in each Python matrix job;
+Run #46 logs show **143 passed, 14 deselected** in each Python matrix job;
 **14 passed, 143 deselected** in the browser job; and a successful Compose smoke
 run reporting all 13 health endpoints healthy across all 10 containers, vulnerable
 and safe fixture probes, and restart recovery. Both Python jobs also verified all
